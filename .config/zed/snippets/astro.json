@@ -1,0 +1,104 @@
+{
+  "Astro page": {
+    "prefix": "apage",
+    "body": [
+      "---",
+      "import Layout from \"${1:../layouts/Layout.astro}\";",
+      "---",
+      "",
+      "<Layout title=\"${2:Page title}\">",
+      "  <main>",
+      "    $0",
+      "  </main>",
+      "</Layout>"
+    ],
+    "description": "Astro page using a layout"
+  },
+  "Astro component": {
+    "prefix": "acomp",
+    "body": [
+      "---",
+      "interface ${3:Props} {",
+      "  ${1:class}?: string;",
+      "}",
+      "",
+      "const { ${1:class}: ${2:className} } = Astro.props;",
+      "---",
+      "",
+      "<div class={${2:className}}>",
+      "  $0",
+      "</div>"
+    ],
+    "description": "Astro component with typed props"
+  },
+  "Astro layout": {
+    "prefix": "alayout",
+    "body": [
+      "---",
+      "import \"${1:../styles/global.css}\";",
+      "",
+      "interface Props {",
+      "  title: string;",
+      "}",
+      "",
+      "const { title } = Astro.props;",
+      "---",
+      "",
+      "<!doctype html>",
+      "<html lang=\"${2:pl}\">",
+      "  <head>",
+      "    <meta charset=\"utf-8\" />",
+      "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />",
+      "    <title>{title}</title>",
+      "  </head>",
+      "  <body>",
+      "    <slot />",
+      "  </body>",
+      "</html>"
+    ],
+    "description": "Astro HTML layout"
+  },
+  "Astro getStaticPaths": {
+    "prefix": "agsp",
+    "body": [
+      "export async function getStaticPaths() {",
+      "  return [",
+      "    { params: { ${1:slug}: \"${2:example}\" } },",
+      "  ];",
+      "}",
+      "$0"
+    ],
+    "description": "Astro dynamic route paths"
+  },
+  "Astro API route": {
+    "prefix": "aapi",
+    "body": [
+      "import type { APIRoute } from \"astro\";",
+      "",
+      "export const GET: APIRoute = async ({ request }) => {",
+      "  $0",
+      "  return new Response(JSON.stringify({ ok: true }), {",
+      "    headers: { \"Content-Type\": \"application/json\" },",
+      "  });",
+      "};"
+    ],
+    "description": "Astro API route"
+  },
+  "Astro content collection": {
+    "prefix": "acollection",
+    "body": [
+      "import { defineCollection, z } from \"astro:content\";",
+      "",
+      "const ${1:blog} = defineCollection({",
+      "  type: \"content\",",
+      "  schema: z.object({",
+      "    title: z.string(),",
+      "    date: z.coerce.date(),",
+      "  }),",
+      "});",
+      "",
+      "export const collections = { ${1:blog} };"
+    ],
+    "description": "Astro content collection definition"
+  }
+}

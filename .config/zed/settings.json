@@ -7,21 +7,43 @@
 // custom settings, run `zed: open default settings` from the
 // command palette (cmd-shift-p / ctrl-shift-p)
 {
+  // ── Wygląd i czcionki ────────────────────────────────────────────────
+  "theme": {
+    "mode": "light",
+    "light": "Catppuccin Espresso (Blur) [Heavy]",
+    "dark": "Tokyo Night Dark",
+  },
+  "icon_theme": {
+    "mode": "light",
+    "light": "Warm Charmed Icons",
+    "dark": "Warm Charmed Icons",
+  },
+  "ui_font_family": "Maple Mono NF",
+  "ui_font_size": 16,
   "buffer_font_family": "Maple Mono NF",
+  "buffer_font_size": 15,
   "terminal": {
     "font_family": "Maple Mono NF",
+    "font_size": 14,
+    "max_scroll_history_lines": 10000,
+    "shell": {
+      "program": "/usr/bin/zsh",
+    },
   },
-  "agent": {
-    "sidebar_side": "right",
-    "favorite_models": [],
-    "model_parameters": [],
-  },
-  "cli_default_open_behavior": "new_window",
+  "tab_size": 2,
+  "colorize_brackets": true,
+  "multi_cursor_modifier": "cmd_or_ctrl",
   "inline_code_actions": false,
+  "sticky_scroll": {
+    "enabled": true,
+  },
+
+  // ── Układ ────────────────────────────────────────────────────────────
+  "cli_default_open_behavior": "new_window",
   "toolbar": {
     "quick_actions": false,
+    "breadcrumbs": true,
   },
-  "multi_cursor_modifier": "cmd_or_ctrl",
   "tabs": {
     "git_status": true,
     "file_icons": true,
@@ -31,27 +53,14 @@
     "show_tab_bar_buttons": false,
     "show": true,
   },
+  "project_panel": {
+    "hide_root": true,
+    "indent_guides": {
+      "show": "never",
+    },
+  },
   "collaboration_panel": {
     "button": false,
-  },
-  "disable_ai": false,
-  "icon_theme": {
-    "mode": "light",
-    "light": "Warm Charmed Icons",
-    "dark": "Warm Charmed Icons",
-  },
-  "base_keymap": "VSCode",
-  "ui_font_size": 16,
-  "buffer_font_size": 15,
-  "ui_font_family": "Maple Mono",
-  "theme": {
-    "mode": "light",
-    "light": "Catppuccin Espresso (Blur) [Heavy]",
-    "dark": "Tokyo Night Dark",
-  },
-  "telemetry": {
-    "diagnostics": false,
-    "metrics": false,
   },
   "title_bar": {
     "show_user_menu": false,
@@ -67,47 +76,229 @@
     "folds": false,
     "min_line_number_digits": 0,
   },
-  "tab_size": 2,
-  "colorize_brackets": true,
-  "project_panel": {
-    "hide_root": true,
-    "indent_guides": {
-      "show": "never",
+  "agent": {
+    "sidebar_side": "right",
+    "favorite_models": [],
+    "model_parameters": [],
+  },
+  "disable_ai": false,
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+  },
+
+  // ── Klawiatura ───────────────────────────────────────────────────────
+  "base_keymap": "VSCode",
+
+  // ── Zapis i formatowanie ─────────────────────────────────────────────
+  // "auto" = Prettier, jeśli jest dostępny w projekcie; w przeciwnym razie
+  // formater language servera (np. oxfmt lub vtsls).
+  "autosave": "off",
+  "format_on_save": "on",
+  "formatter": "auto",
+  "use_autoclose": true,
+  "linked_edits": true,
+  "jsx_tag_auto_close": {
+    "enabled": true,
+  },
+  "code_lens": "on",
+  "inlay_hints": {
+    "enabled": true,
+    "show_type_hints": true,
+    "show_parameter_hints": true,
+    "show_value_hints": false,
+    "show_other_hints": true,
+    "show_background": false,
+  },
+
+  // ── Pliki i wyszukiwanie ─────────────────────────────────────────────
+  "file_scan_exclusions": [
+    "**/node_modules",
+    "**/dist",
+    "**/.astro",
+    "**/.next",
+    "**/.nuxt",
+    "**/.svelte-kit",
+    "**/.turbo",
+    "**/.vercel",
+    "**/.output",
+    "**/coverage",
+    "**/.cache",
+    "**/.parcel-cache",
+    "**/.DS_Store",
+    "...",
+  ],
+
+  // ── Rozszerzenia ─────────────────────────────────────────────────────
+  // Instalowane automatycznie przy starcie Zed.
+  "auto_install_extensions": {
+    "html": true,
+    "astro": true,
+    "emmet": true,
+    "catppuccin-blur": true,
+    "charmed-icons": true,
+    "oxc": true,
+    "editorconfig": true,
+    "mdx": true,
+    "prisma": true,
+    "graphql": true,
+    "dockerfile": true,
+    "docker-compose": true,
+    "github-actions": true,
+    "solid-typescript-snippets": true,
+    "vitest-snippets": true,
+    "typescript-snippets": true,
+  },
+
+  // ── Language servery ─────────────────────────────────────────────────
+  "lsp": {
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "preferences": {
+            "includePackageJsonAutoImports": "on",
+          },
+          "tsserver": {
+            "maxTsServerMemory": 8192,
+          },
+        },
+        "javascript": {
+          "preferences": {
+            "includePackageJsonAutoImports": "on",
+          },
+          "tsserver": {
+            "maxTsServerMemory": 8192,
+          },
+        },
+      },
+    },
+    "emmet-language-server": {
+      "initialization_options": {
+        "includeLanguages": {
+          "astro": "html",
+        },
+      },
+    },
+    "tailwindcss-language-server": {
+      "settings": {
+        "includeLanguages": {
+          "astro": "html",
+          "mdx": "html",
+        },
+        "classFunctions": ["clsx", "cn", "cva", "cx", "twMerge", "twJoin"],
+        "experimental": {
+          "classRegex": [
+            "class=\"([^\"]*)\"",
+            "class='([^']*)'",
+            "class:list=\"{([^}]*)}\"",
+            "class:list='{([^}]*)}'",
+            "className\\s*=\\s*[\"']([^\"']*)[\"']",
+            "class\\s*=\\s*[\"']([^\"']*)[\"']",
+          ],
+        },
+      },
+    },
+    "eslint": {
+      "settings": {
+        "workingDirectory": {
+          "mode": "auto",
+        },
+        "codeActionOnSave": {
+          "enable": true,
+          "mode": "all",
+        },
+        "problems": {
+          "shortenToSingleLine": true,
+        },
+      },
     },
   },
 
-  "format_on_save": "on",
-
-  // Ustawia Prettiera jako domyślny formater (Zed użyje Twojego lokalnego prettier-plugin-astro)
-  "formatter": "prettier",
-
-  // Wymusza na ESLincie próbę naprawy błędów podczas zapisu
-  "code_actions_on_format": {
-    "source.fixAll.eslint": true,
-  },
-
-  // Konfiguracja specyficzna dla języków
+  // ── Ustawienia językowe ──────────────────────────────────────────────
   "languages": {
     "Astro": {
-      "formatter": "prettier",
+      "format_on_save": "on",
+      "language_servers": ["emmet-language-server", "..."],
+      "prettier": {
+        "allowed": true,
+        "plugins": ["prettier-plugin-astro"],
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
     },
     "JavaScript": {
-      "formatter": "prettier",
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
     },
     "TypeScript": {
-      "formatter": "prettier",
-    },
-  },
-  "context_servers": {
-    "Sanity": {
-      "enabled": true,
-      "headers": {
-        "Authorization": "Bearer skcsFUcM7RbjIeGPFmW6IbB8B1Sg7zUg2F7fna3F7w4awVKbRLbChwuWVpjJxemtcGLoDBMZEB7W78vfo",
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
       },
-      "url": "https://mcp.sanity.io",
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
+    },
+    "TSX": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+      "code_actions_on_format": {
+        "source.fixAll.eslint": true,
+      },
+    },
+    "CSS": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "SCSS": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "HTML": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "JSON": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "JSONC": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "Markdown": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
+    },
+    "MDX": {
+      "format_on_save": "on",
+      "prettier": {
+        "allowed": true,
+      },
     },
   },
 
+  // ── Motyw: kursywa w komentarzach, słowach kluczowych i typach ───────
   "experimental.theme_overrides": {
     "syntax": {
       "comment": {

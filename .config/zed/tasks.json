@@ -1,0 +1,101 @@
+[
+  {
+    "label": "dev",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.dev ? 0 : 1)\" 2>/dev/null; then $PM run dev; elif [ -x node_modules/.bin/astro ]; then node_modules/.bin/astro dev; else echo 'Brak skryptu dev i Astro CLI'; exit 1; fi",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never",
+    "save": "none",
+    "tags": [
+      "dev"
+    ]
+  },
+  {
+    "label": "build",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.build ? 0 : 1)\" 2>/dev/null; then $PM run build; elif [ -x node_modules/.bin/astro ]; then node_modules/.bin/astro build; else echo 'Brak skryptu build i Astro CLI'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success",
+    "save": "all",
+    "tags": [
+      "build"
+    ]
+  },
+  {
+    "label": "preview",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.preview ? 0 : 1)\" 2>/dev/null; then $PM run preview; elif [ -x node_modules/.bin/astro ]; then node_modules/.bin/astro preview; else echo 'Brak skryptu preview i Astro CLI'; exit 1; fi",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never",
+    "save": "none"
+  },
+  {
+    "label": "check",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.check ? 0 : 1)\" 2>/dev/null; then $PM run check; elif node -e \"process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)\" 2>/dev/null; then $PM run typecheck; elif [ -x node_modules/.bin/astro ]; then node_modules/.bin/astro check; elif [ -x node_modules/.bin/tsc ]; then node_modules/.bin/tsc --noEmit; else echo 'Brak Astro/TypeScript CLI'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success",
+    "save": "all",
+    "tags": [
+      "check"
+    ]
+  },
+  {
+    "label": "typecheck",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.typecheck ? 0 : 1)\" 2>/dev/null; then $PM run typecheck; elif [ -x node_modules/.bin/astro ]; then node_modules/.bin/astro check; elif [ -x node_modules/.bin/tsc ]; then node_modules/.bin/tsc --noEmit; else echo 'Brak Astro/TypeScript CLI'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success",
+    "save": "all"
+  },
+  {
+    "label": "lint",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.lint ? 0 : 1)\" 2>/dev/null; then $PM run lint; elif [ -x node_modules/.bin/ultracite ]; then node_modules/.bin/ultracite check; elif [ -x node_modules/.bin/oxlint ]; then node_modules/.bin/oxlint; elif [ -x node_modules/.bin/eslint ]; then node_modules/.bin/eslint .; else echo 'Brak lintera (lint/ultracite/oxlint/eslint)'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success",
+    "save": "all"
+  },
+  {
+    "label": "format",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.format ? 0 : 1)\" 2>/dev/null; then $PM run format; elif node -e \"process.exit(require('./package.json').scripts?.fix ? 0 : 1)\" 2>/dev/null; then $PM run fix; elif [ -x node_modules/.bin/oxfmt ]; then node_modules/.bin/oxfmt .; elif [ -x node_modules/.bin/prettier ]; then node_modules/.bin/prettier --write .; else echo 'Brak formatera (format/fix/oxfmt/prettier)'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "no_focus",
+    "hide": "on_success",
+    "save": "all"
+  },
+  {
+    "label": "test",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.test ? 0 : 1)\" 2>/dev/null; then $PM run test; else echo 'Brak skryptu test'; exit 1; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never",
+    "save": "all"
+  },
+  {
+    "label": "test:watch",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then PM=bun; elif [ -f pnpm-lock.yaml ]; then PM=pnpm; elif [ -f yarn.lock ]; then PM=yarn; else PM=npm; fi; if node -e \"process.exit(require('./package.json').scripts?.['test:watch'] ? 0 : 1)\" 2>/dev/null; then $PM run test:watch; else echo 'Brak skryptu test:watch'; exit 1; fi",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never",
+    "save": "all"
+  },
+  {
+    "label": "install",
+    "command": "if [ -f bun.lock ] || [ -f bun.lockb ]; then bun install; elif [ -f pnpm-lock.yaml ]; then pnpm install; elif [ -f yarn.lock ]; then yarn install; else npm install; fi",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "on_success",
+    "save": "none"
+  }
+]

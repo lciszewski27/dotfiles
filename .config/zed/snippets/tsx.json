@@ -1,0 +1,197 @@
+{
+  "Solid component": {
+    "prefix": "scomp",
+    "body": [
+      "import type { Component } from \"solid-js\";",
+      "",
+      "interface ${1:Props} {",
+      "  ${2:class}?: string;",
+      "}",
+      "",
+      "const ${3:Component}: Component<${1:Props}> = (props) => {",
+      "  return (",
+      "    <div class={props.${2:class}}>",
+      "      $0",
+      "    </div>",
+      "  );",
+      "};",
+      "",
+      "export default ${3:Component};"
+    ],
+    "description": "Solid component with typed props"
+  },
+  "Solid signal": {
+    "prefix": "ssignal",
+    "body": [
+      "const [${1:value}, set${2:Value}] = createSignal(${3:0});",
+      "$0"
+    ],
+    "description": "Solid createSignal"
+  },
+  "Solid effect": {
+    "prefix": "seffect",
+    "body": [
+      "createEffect(() => {",
+      "  $0",
+      "});"
+    ],
+    "description": "Solid createEffect"
+  },
+  "Solid memo": {
+    "prefix": "smemo",
+    "body": [
+      "const ${1:value} = createMemo(() => ${2:expression});",
+      "$0"
+    ],
+    "description": "Solid createMemo"
+  },
+  "Solid resource": {
+    "prefix": "sresource",
+    "body": [
+      "const [${1:data}] = createResource(${2:source}, async (${3:value}) => {",
+      "  $0",
+      "  return ${4:result};",
+      "});"
+    ],
+    "description": "Solid createResource"
+  },
+  "Solid For": {
+    "prefix": "sfor",
+    "body": [
+      "<For each={${1:items}}>",
+      "  {(${2:item}) => (",
+      "    $0",
+      "  )}",
+      "</For>"
+    ],
+    "description": "Solid For component"
+  },
+  "Solid Show": {
+    "prefix": "sshow",
+    "body": [
+      "<Show when={${1:condition}} fallback={${2:null}}>",
+      "  $0",
+      "</Show>"
+    ],
+    "description": "Solid Show component"
+  },
+  "Solid Switch": {
+    "prefix": "sswitch",
+    "body": [
+      "<Switch>",
+      "  <Match when={${1:condition}}>",
+      "    $0",
+      "  </Match>",
+      "  <Match when={${2:other}}>",
+      "    ${3:...}",
+      "  </Match>",
+      "</Switch>"
+    ],
+    "description": "Solid Switch/Match"
+  },
+  "TanStack file route": {
+    "prefix": "tsroute",
+    "body": [
+      "import { createFileRoute } from \"@tanstack/solid-router\";",
+      "",
+      "export const Route = createFileRoute(\"${1:/path}\")({",
+      "  component: ${2:RouteComponent},",
+      "});",
+      "",
+      "function ${2:RouteComponent}() {",
+      "  return (",
+      "    <div>$0</div>",
+      "  );",
+      "}"
+    ],
+    "description": "TanStack Router file route"
+  },
+  "TanStack Link": {
+    "prefix": "tslink",
+    "body": [
+      "<Link to=\"${1:/path}\">${2:Link text}</Link>"
+    ],
+    "description": "TanStack Router Link"
+  },
+  "TanStack useParams": {
+    "prefix": "tsparams",
+    "body": [
+      "const ${1:params} = Route.useParams();",
+      "$0"
+    ],
+    "description": "TanStack Router useParams"
+  },
+  "TanStack useSearch": {
+    "prefix": "tssearch",
+    "body": [
+      "const ${1:search} = Route.useSearch();",
+      "$0"
+    ],
+    "description": "TanStack Router useSearch"
+  },
+  "TanStack useNavigate": {
+    "prefix": "tsnavigate",
+    "body": [
+      "const navigate = Route.useNavigate();",
+      "$0"
+    ],
+    "description": "TanStack Router useNavigate"
+  },
+  "TanStack Query": {
+    "prefix": "tsquery",
+    "body": [
+      "const ${1:query} = createQuery(() => ({",
+      "  queryKey: [\"${2:key}\"],",
+      "  queryFn: async () => {",
+      "    $0",
+      "    return ${3:data};",
+      "  },",
+      "}));"
+    ],
+    "description": "TanStack Query createQuery"
+  },
+  "TanStack Mutation": {
+    "prefix": "tsmutation",
+    "body": [
+      "const ${1:mutation} = createMutation(() => ({",
+      "  mutationFn: async (${2:input}) => {",
+      "    $0",
+      "    return ${3:result};",
+      "  },",
+      "}));"
+    ],
+    "description": "TanStack Query createMutation"
+  },
+  "TanStack Query provider": {
+    "prefix": "tsprovider",
+    "body": [
+      "import { QueryClient, QueryClientProvider } from \"@tanstack/solid-query\";",
+      "import type { JSX } from \"solid-js\";",
+      "",
+      "const queryClient = new QueryClient();",
+      "",
+      "export function ${1:Providers}(props: { children: JSX.Element }) {",
+      "  return (",
+      "    <QueryClientProvider client={queryClient}>",
+      "      {props.children}",
+      "    </QueryClientProvider>",
+      "  );",
+      "}"
+    ],
+    "description": "TanStack Query provider for Solid"
+  },
+  "Vitest test": {
+    "prefix": "vtest",
+    "body": [
+      "import { describe, expect, it } from \"vitest\";",
+      "",
+      "describe(\"${1:suite}\", () => {",
+      "  it(\"${2:does something}\", () => {",
+      "    $0",
+      "    expect(${3:value}).toBe(${4:expected});",
+      "  });",
+      "});"
+    ],
+    "description": "Vitest test suite"
+  }
+}

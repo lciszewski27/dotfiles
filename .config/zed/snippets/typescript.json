@@ -1,0 +1,46 @@
+{
+  "Interface": {
+    "prefix": "tinterface",
+    "body": [
+      "interface ${1:Name} {",
+      "  ${2:prop}: ${3:string};",
+      "}",
+      "$0"
+    ],
+    "description": "TypeScript interface"
+  },
+  "Type alias": {
+    "prefix": "ttype",
+    "body": [
+      "type ${1:Name} = ${2:string};",
+      "$0"
+    ],
+    "description": "TypeScript type alias"
+  },
+  "Zod schema": {
+    "prefix": "zschema",
+    "body": [
+      "const ${1:UserSchema} = z.object({",
+      "  ${2:name}: z.string(),",
+      "});",
+      "",
+      "type ${3:User} = z.infer<typeof ${1:UserSchema}>;",
+      "$0"
+    ],
+    "description": "Zod object schema and inferred type"
+  },
+  "Vitest test": {
+    "prefix": "vtest",
+    "body": [
+      "import { describe, expect, it } from \"vitest\";",
+      "",
+      "describe(\"${1:suite}\", () => {",
+      "  it(\"${2:does something}\", () => {",
+      "    $0",
+      "    expect(${3:value}).toBe(${4:expected});",
+      "  });",
+      "});"
+    ],
+    "description": "Vitest test suite"
+  }
+}

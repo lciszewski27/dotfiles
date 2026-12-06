@@ -1,0 +1,17 @@
+[
+  {
+    "context": "Editor",
+    "bindings": {
+      "shift-alt-f": "editor::Format",
+      "ctrl-k ctrl-f": "editor::FormatSelections",
+      "alt-z": "editor::ToggleSoftWrap",
+      "ctrl-alt-a": "editor::WrapWithAbbreviation"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-shift-b": ["task::Spawn", { "task_name": "build" }]
+    }
+  }
+]
