@@ -46,8 +46,8 @@ PanelWindow {
         width: 380
         implicitHeight: authCol.implicitHeight + 28
         radius: 14
-        color: Theme.base01
-        border.color: Theme.base03
+        color: Theme.glass
+        border.color: Theme.glassBorder
         border.width: 1
         opacity: win.anim
         scale: 0.97 + win.anim * 0.03
@@ -84,7 +84,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: "Authentication required"
-                        color: Theme.base07
+                        color: Theme.accent
                         font.family: Theme.fontUi
                         font.pixelSize: 15
                         font.weight: Font.Bold
@@ -94,7 +94,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: win.flow ? (win.flow.actionId || "") : ""
-                        color: Theme.base05
+                        color: Theme.glassTextDim
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -107,7 +107,7 @@ PanelWindow {
                 width: parent.width
                 text: win.flow ? (win.flow.message || "") : ""
                 visible: text !== ""
-                color: Theme.base06
+                color: Theme.glassText
                 font.family: Theme.fontUi
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -118,7 +118,7 @@ PanelWindow {
                 width: parent.width
                 text: win.flow ? (win.flow.supplementaryMessage || "") : ""
                 visible: text !== "" && win.flow && win.flow.supplementaryIsError
-                color: Theme.m3Error
+                color: Theme.base08
                 font.family: Theme.fontUi
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -129,8 +129,8 @@ PanelWindow {
                 width: parent.width
                 height: 34
                 radius: 9
-                color: Theme.base02
-                border.color: Theme.base03
+                color: Theme.glassRaised
+                border.color: Theme.glassBorder
                 border.width: 1
 
                 TextInput {
@@ -139,7 +139,7 @@ PanelWindow {
                     anchors.leftMargin: 12
                     anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.base06
+                    color: Theme.glassText
                     font.family: Theme.fontUi
                     font.pixelSize: 13
                     echoMode: (win.flow && win.flow.responseVisible)
@@ -168,7 +168,7 @@ PanelWindow {
                     anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: (win.flow && win.flow.inputPrompt) || "Password…"
-                    color: Theme.base04
+                    color: Theme.glassTextDim
                     font.family: Theme.fontUi
                     font.pixelSize: 13
                     visible: passwordInput.text === ""
@@ -183,14 +183,14 @@ PanelWindow {
                     width: 84
                     height: 30
                     radius: 8
-                    color: cancelMouse.containsMouse ? Theme.base03 : "transparent"
-                    border.color: Theme.base03
+                    color: cancelMouse.containsMouse ? Theme.glassBorder : "transparent"
+                    border.color: Theme.glassBorder
                     border.width: 1
 
                     Text {
                         anchors.centerIn: parent
                         text: "Cancel"
-                        color: Theme.base06
+                        color: Theme.glassText
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.DemiBold
@@ -209,12 +209,12 @@ PanelWindow {
                     width: 84
                     height: 30
                     radius: 8
-                    color: Theme.base07
+                    color: Theme.accent
 
                     Text {
                         anchors.centerIn: parent
                         text: "Submit"
-                        color: Theme.base01
+                        color: Theme.glass
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.Bold

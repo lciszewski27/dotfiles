@@ -45,7 +45,7 @@ Item {
     Text {
         anchors.centerIn: parent
         text: Qt.formatDateTime(clock.date, "HH:mm")
-        color: Theme.base01
+        color: Theme.glass
         opacity: 0.55 * stage(0.0, 0.4)
         font.family: Theme.fontUi
         font.pixelSize: Math.min(parent.width * 0.22, 420)
@@ -59,7 +59,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatDateTime(clock.date, "HH:mm")
-            color: Theme.base07
+            color: Theme.accent
             opacity: stage(0.1, 0.45)
             transform: Translate { y: (1 - stage(0.1, 0.5)) * 26 }
             font.family: Theme.fontUi
@@ -70,7 +70,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-            color: Theme.base06
+            color: Theme.glassText
             opacity: stage(0.2, 0.55)
             transform: Translate { y: (1 - stage(0.2, 0.6)) * 24 }
             font.family: Theme.fontUi
@@ -90,8 +90,8 @@ Item {
             width: 84
             height: 84
             radius: 42
-            color: Theme.base02
-            border.color: Theme.base07
+            color: Theme.glassRaised
+            border.color: Theme.accent
             border.width: 2
             opacity: stage(0.3, 0.65)
             scale: 0.8 + 0.2 * stage(0.3, 0.7)
@@ -100,7 +100,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: root.userName.charAt(0).toUpperCase()
-                color: Theme.base07
+                color: Theme.accent
                 font.family: Theme.fontUi
                 font.pixelSize: 38
                 font.weight: Font.Bold
@@ -110,7 +110,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Hello, " + root.userName + " ✨"
-            color: Theme.base06
+            color: Theme.glassText
             opacity: stage(0.4, 0.75)
             transform: Translate { y: (1 - stage(0.4, 0.75)) * 20 }
             font.family: Theme.fontUi
@@ -124,8 +124,8 @@ Item {
             width: 290
             height: 45
             radius: 12
-            color: Theme.base01
-            border.color: LockState.failMessage !== "" ? Theme.m3Error : Theme.base07
+            color: Theme.glass
+            border.color: LockState.failMessage !== "" ? Theme.base08 : Theme.accent
             border.width: 2
             opacity: stage(0.5, 0.9)
             transform: Translate { y: (1 - stage(0.5, 0.9)) * 22 }
@@ -137,7 +137,7 @@ Item {
                 anchors.rightMargin: 16
                 verticalAlignment: TextInput.AlignVCenter
                 horizontalAlignment: TextInput.AlignHCenter
-                color: Theme.base06
+                color: Theme.glassText
                 font.family: Theme.fontUi
                 font.pixelSize: 15
                 echoMode: TextInput.Password
@@ -153,7 +153,7 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: LockState.pam.responseRequired ? (passwordInput.text === "" ? "Password" : "") : "Checking…"
-                color: Theme.base04
+                color: Theme.glassTextDim
                 font.family: Theme.fontUi
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
@@ -172,7 +172,7 @@ Item {
             width: 320
             text: LockState.failMessage
             visible: LockState.failMessage !== ""
-            color: Theme.m3Error
+            color: Theme.base08
             font.family: Theme.fontUi
             font.pixelSize: 13
             font.weight: Font.DemiBold

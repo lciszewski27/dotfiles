@@ -57,7 +57,7 @@ Pill {
 
                 Text {
                     text: "Do not disturb"
-                    color: Theme.base07
+                    color: Theme.accent
                     font.family: Theme.fontUi
                     font.pixelSize: 13
                     font.weight: Font.Bold
@@ -66,7 +66,7 @@ Pill {
                 Text {
                     width: parent.width
                     text: NotifyState.dnd ? "Popups held, bell stays quiet" : "Popups appear top-right"
-                    color: Theme.base05
+                    color: Theme.glassTextDim
                     font.family: Theme.fontUi
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -86,13 +86,13 @@ Pill {
             width: parent.width
             height: 28
             radius: 8
-            color: clearMouse.containsMouse ? Theme.base03 : Theme.base02
+            color: clearMouse.containsMouse ? Theme.glassBorder : Theme.glassRaised
             visible: NotifyState.items.length > 0
 
             Text {
                 anchors.centerIn: parent
                 text: "Clear all"
-                color: Theme.base06
+                color: Theme.glassText
                 font.family: Theme.fontUi
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
@@ -111,7 +111,7 @@ Pill {
             width: parent.width
             text: "Nothing here — you're all caught up."
             visible: NotifyState.items.length === 0
-            color: Theme.base04
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -129,8 +129,8 @@ Pill {
                 width: parent.width
                 height: entryCol.implicitHeight + 16
                 radius: 10
-                color: histMouse.containsMouse ? Theme.base02 : "transparent"
-                border.color: Theme.base03
+                color: histMouse.containsMouse ? Theme.glassRaised : "transparent"
+                border.color: Theme.glassBorder
                 border.width: 1
 
                 Column {
@@ -145,7 +145,7 @@ Pill {
                     Text {
                         width: parent.width
                         text: (n.summary || n.appName || "notification")
-                        color: Theme.base06
+                        color: Theme.glassText
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.Bold
@@ -156,7 +156,7 @@ Pill {
                         width: parent.width
                         text: (n.appName || "") + (n.appName ? " · " : "") + Qt.formatDateTime(new Date(item.ts), "HH:mm")
                         visible: text !== ""
-                        color: Theme.base05
+                        color: Theme.glassTextDim
                         font.family: Theme.fontUi
                         font.pixelSize: 10
                         font.weight: Font.DemiBold

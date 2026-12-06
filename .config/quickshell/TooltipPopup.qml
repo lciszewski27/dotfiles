@@ -124,8 +124,8 @@ PopupWindow {
         id: content
         width: popup.width
         height: popup.height
-        color: Theme.base01
-        border.color: Theme.base03
+        color: Theme.glass
+        border.color: Theme.glassBorder
         border.width: 1
         radius: 10
         opacity: popup.reveal
@@ -142,7 +142,7 @@ PopupWindow {
             width: content.width - popup.padding * 2
             height: content.height - popup.padding * 2
             text: popup.tipText
-            color: Theme.base06
+            color: Theme.glassText
             font.family: popup.textFamily
             font.pixelSize: 12
             font.weight: Font.DemiBold

@@ -43,11 +43,36 @@ Singleton {
     readonly property color outline: "#968e9b"
     readonly property color outlineVariant: "#4b4450"
 
+    // ── Glass layer (bar pills, dialogs, OSDs) ─────────────────────────────
+    // Every role below is an ALIAS of a Base16 slot so the whole glass stack is
+    // driven by the wallpaper-derived palette, not by a second colour system.
+    // Alpha is added by the QML at render time — keep these opaque here.
+    //
+    //   base00 darkest    base01 card tint      base02 raised / hover
+    //   base03 border     base04 dim text       base06 text        base07 accent
+    readonly property color glass: "#23133e"
+    readonly property color glassRaised: "#3a2059"
+    readonly property color glassBorder: "#472867"
+    readonly property color glassText: "#8b4ebb"
+    readonly property color glassTextDim: "#74419f"
+    readonly property color accent: "#a25bd8"
+    readonly property color accentSoft: "#5e3483"
+
+    // ── Human-readable date formats (bar + lock + calendar) ────────────────
+    // Format strings for Qt.formatDateTime; a locale change needs no edit.
+    readonly property string longDate: "dddd, d MMMM"
+    readonly property string shortDate: "ddd, d MMM"
+
     // ── Typography / geometry ──────────────────────────────────────────────
 readonly property bool isDark: true
 
     readonly property string fontUi: "Quicksand"
     readonly property string fontMono: "GeistMono Nerd Font"
-    readonly property int panelHeight: 24
-    readonly property int pillRadius: 11
+
+    // ── Iconography ────────────────────────────────────────────────────────
+    // The CachyOS mark is shipped as a Nerd Font private-use glyph (U+F385),
+    // so it needs no image asset and takes the theme colour like any text.
+    readonly property string glyphCachy: ""
+    readonly property int panelHeight: 26
+    readonly property int pillRadius: 12
 }

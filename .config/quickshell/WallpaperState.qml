@@ -58,6 +58,25 @@ Singleton {
         loader.running = true;
     }
 
+    // After a light/dark switch, theme-chnage.sh has already applied the scheme
+    // wallpaper with matugen. Mirror it into the panel background without a
+    // second matugen run (the script owns theming) and persist it.
+    function syncSchemeWallpaper() {
+        schemeWallpaper.running = true;
+    }
+
+    Process {
+        id: schemeWallpaper
+        command: ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var dark = text.indexOf("dark") >= 0;
+                var path = root.dir + "/" + (dark ? "night.png" : "day.png");
+                if (path !== root.current) root.apply(path);
+            }
+        }
+    }
+
     Process {
         id: lister
         command: ["ls", "-1", root.dir]

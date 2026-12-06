@@ -122,6 +122,6 @@ Pill {
         }
     }
 
-    onClicked: Quickshell.execDetached(["ghostty", "-e", "sh", "-c",
+    onClicked: Quickshell.execDetached(["kitty", "-e", "sh", "-c",
         "yay -Syu; flatpak update -y; echo Done - press Enter to close; read"])
 }

@@ -7,7 +7,7 @@ import Quickshell.Hyprland
  * slot. Click a glyph to activate it (empty slots focus that number so the
  * workspace is created), scroll anywhere on the pill to move e+1 / e-1.
  */
-Rectangle {
+Item {
     id: root
 
     // Computed in a binding so the row grows when a high-numbered workspace
@@ -53,8 +53,15 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 20
     implicitHeight: Theme.panelHeight
-    radius: Theme.pillRadius
-    color: Theme.base01
+
+    // The digit cluster sits inside the Surface so it gets the same hover/tint
+    // treatment as the other pills; the Surface is the visible background.
+    Surface {
+        anchors.centerIn: parent
+        width: row.implicitWidth + 20
+        height: parent.height
+        tintOpacity: 0.62
+    }
 
     Row {
         id: row
@@ -71,7 +78,7 @@ Rectangle {
                 property bool isActive: ws !== null && (ws.active || ws.focused)
 
                 text: root.glyph(wsId)
-                color: isActive ? Theme.base07 : (ws ? Theme.base06 : Theme.base04)
+                color: isActive ? Theme.accent : (ws ? Theme.glassText : Theme.glassTextDim)
                 font.family: Theme.fontUi
                 font.pixelSize: 14
                 font.weight: isActive ? Font.Bold : Font.DemiBold

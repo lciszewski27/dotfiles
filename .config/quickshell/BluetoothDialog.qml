@@ -52,7 +52,7 @@ DialogWindow {
 
             Text {
                 text: "Adapter"
-                color: Theme.base07
+                color: Theme.accent
                 font.family: Theme.fontUi
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -68,7 +68,7 @@ DialogWindow {
                     if (a.discovering) return "Scanning…";
                     return n === 0 ? "On — no devices nearby" : "On — " + n + " device" + (n === 1 ? "" : "s");
                 }
-                color: Theme.base05
+                color: Theme.glassTextDim
                 font.family: Theme.fontUi
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
@@ -91,14 +91,14 @@ DialogWindow {
             width: 56
             height: 22
             radius: 7
-            color: scanMouse.containsMouse ? Theme.base02 : Theme.base03
+            color: scanMouse.containsMouse ? Theme.glassRaised : Theme.glassBorder
             visible: dlg.adapter && dlg.adapter.enabled
             opacity: visible ? 1 : 0
 
             Text {
                 anchors.centerIn: parent
                 text: dlg.adapter && dlg.adapter.discovering ? "Stop" : "Scan"
-                color: Theme.base07
+                color: Theme.accent
                 font.family: Theme.fontUi
                 font.pixelSize: 11
                 font.weight: Font.Bold
@@ -121,8 +121,8 @@ DialogWindow {
         width: parent.width
         height: 28
         radius: 8
-        color: Theme.base02
-        border.color: Theme.base03
+        color: Theme.glassRaised
+        border.color: Theme.glassBorder
         border.width: 1
         visible: dlg.adapter && dlg.adapter.enabled
 
@@ -132,7 +132,7 @@ DialogWindow {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
-            color: Theme.base06
+            color: Theme.glassText
             font.family: Theme.fontUi
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -145,7 +145,7 @@ DialogWindow {
             anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             text: "Search devices…"
-            color: Theme.base04
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 12
             visible: searchInput.text === ""
@@ -162,7 +162,7 @@ DialogWindow {
             width: parent.width
             text: dlg.shownDevices.length === 0 ? "No devices found — try Scan." : ""
             visible: text !== ""
-            color: Theme.base04
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -177,8 +177,8 @@ DialogWindow {
                 width: parent.width
                 height: 52
                 radius: 10
-                color: device.connected ? Theme.base02 : "transparent"
-                border.color: device.connected ? Theme.base03 : "transparent"
+                color: device.connected ? Theme.glassRaised : "transparent"
+                border.color: device.connected ? Theme.glassBorder : "transparent"
                 border.width: 1
 
                 Row {
@@ -195,7 +195,7 @@ DialogWindow {
                         width: 8
                         height: 8
                         radius: 4
-                        color: device.connected ? Theme.base07 : (device.paired || device.bonded ? Theme.base05 : Theme.base03)
+                        color: device.connected ? Theme.accent : (device.paired || device.bonded ? Theme.glassTextDim : Theme.glassBorder)
                     }
 
                     Column {
@@ -206,7 +206,7 @@ DialogWindow {
                         Text {
                             width: parent.width
                             text: (device.name || device.deviceName || "Unknown device") + (device.batteryAvailable ? " · " + Math.round(device.battery) + "%" : "")
-                            color: Theme.base06
+                            color: Theme.glassText
                             font.family: Theme.fontUi
                             font.pixelSize: 12
                             font.weight: Font.Bold
@@ -218,7 +218,7 @@ DialogWindow {
                             text: device.connected ? "Connected"
                                 : device.pairing ? "Pairing…"
                                 : (device.paired || device.bonded) ? "Paired" : "Nearby"
-                            color: Theme.base05
+                            color: Theme.glassTextDim
                             font.family: Theme.fontUi
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -232,14 +232,14 @@ DialogWindow {
                         width: 62
                         height: 24
                         radius: 7
-                        color: connMouse.containsMouse ? Theme.base03 : Theme.base02
-                        border.color: Theme.base03
+                        color: connMouse.containsMouse ? Theme.glassBorder : Theme.glassRaised
+                        border.color: Theme.glassBorder
                         border.width: 1
 
                         Text {
                             anchors.centerIn: parent
                             text: device.connected ? "Disconnect" : "Connect"
-                            color: Theme.base07
+                            color: Theme.accent
                             font.family: Theme.fontUi
                             font.pixelSize: 11
                             font.weight: Font.Bold
@@ -263,15 +263,15 @@ DialogWindow {
                         width: 48
                         height: 24
                         radius: 7
-                        color: pairMouse.containsMouse ? Theme.base03 : "transparent"
-                        border.color: Theme.base03
+                        color: pairMouse.containsMouse ? Theme.glassBorder : "transparent"
+                        border.color: Theme.glassBorder
                         border.width: 1
                         visible: !device.connected
 
                         Text {
                             anchors.centerIn: parent
                             text: device.pairing ? "Cancel" : ((device.paired || device.bonded) ? "Forget" : "Pair")
-                            color: Theme.base06
+                            color: Theme.glassText
                             font.family: Theme.fontUi
                             font.pixelSize: 11
                             font.weight: Font.DemiBold
@@ -297,7 +297,7 @@ DialogWindow {
     Text {
         width: parent.width
         text: dlg.adapter ? "Right-click the pill for system settings." : "Start bluetooth.service to use Bluetooth."
-        color: Theme.base04
+        color: Theme.glassTextDim
         font.family: Theme.fontUi
         font.pixelSize: 11
         font.weight: Font.DemiBold

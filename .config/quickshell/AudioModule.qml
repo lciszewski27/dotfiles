@@ -58,17 +58,15 @@ Item {
         root.setVolume(root.sink.audio.volume + delta);
     }
 
-    Rectangle {
+    Surface {
         id: pill
         anchors.verticalCenter: parent.verticalCenter
         width: 34 + (hover.hovered ? 64 : 0)
         height: Theme.panelHeight
-        radius: Theme.pillRadius
-        color: hover.hovered ? Theme.base02 : Theme.base01
+        hovered: hover.hovered
         clip: true
 
         Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-        Behavior on color { ColorAnimation { duration: 120 } }
 
         Controls.Slider {
             id: slider
@@ -91,13 +89,13 @@ Item {
                 width: parent.width
                 height: 4
                 radius: 2
-                color: Theme.base03
+                color: Theme.glassBorder
 
                 Rectangle {
                     width: parent.width * slider.visualPosition
                     height: parent.height
                     radius: 2
-                    color: root.muted ? Theme.base04 : Theme.base07
+                    color: root.muted ? Theme.glassTextDim : Theme.accent
                 }
             }
 
@@ -107,7 +105,7 @@ Item {
                 width: 8
                 height: 8
                 radius: 4
-                color: Theme.base07
+                color: Theme.accent
             }
         }
 
@@ -116,7 +114,7 @@ Item {
             anchors.leftMargin: 9
             anchors.verticalCenter: parent.verticalCenter
             text: root.icon()
-            color: root.muted ? Theme.base04 : Theme.base06
+            color: root.muted ? Theme.glassTextDim : Theme.glassText
             font.family: Theme.fontMono
             font.pixelSize: 15
         }

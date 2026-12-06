@@ -26,8 +26,8 @@ Item {
         id: track
         anchors.fill: parent
         radius: height / 2
-        color: root.checked ? Theme.base07 : Theme.base02
-        border.color: root.disabled ? Theme.base04 : Theme.base03
+        color: root.checked ? Theme.accent : Theme.glassRaised
+        border.color: root.disabled ? Theme.glassTextDim : Theme.glassBorder
         border.width: 1
 
         Behavior on color { ColorAnimation { duration: 140 } }
@@ -39,7 +39,7 @@ Item {
             radius: width / 2
             x: root.checked ? parent.width - width - 3 : 3
             y: 3
-            color: Theme.base01
+            color: Theme.glass
 
             Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         }

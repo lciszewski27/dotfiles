@@ -5,12 +5,17 @@ import Quickshell.Wayland
 /*
  * WallpaperPicker.qml
  *
- * Centered thumbnail grid over ~/Pictures/Wallpapers. Click a wallpaper to
- * apply it (awww + save + matugen via WallpaperState) and close. Opens via
- * `qs ipc call wallpaper toggle` (SUPER+W).
+ * A window-picker style selection menu.
  *
- * Own centered overlay (not DialogWindow — there is no anchor pill for it).
- * One instance per screen (see shell.qml); all bind to WallpaperState.
+ * Layout is deliberately the language of a window switcher rather than a file
+ * browser: large previews in a horizontal strip, the focused one scaled up and
+ * outlined in the accent, the filename under each. The current wallpaper starts
+ * focused and every arrow key / hover moves the selection without applying it —
+ * which is the point of a picker as opposed to a grid of buttons that fire on
+ * click. Enter (or a click) applies and closes; Esc closes.
+ *
+ * Opened with `qs ipc call wallpaper toggle` (SUPER+W). One instance per
+ * screen, all bound to WallpaperState.
  */
 PanelWindow {
     id: win
@@ -26,55 +31,60 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // Keyboard focus while open so arrows/Enter/Esc work (same requirement
-    // as the polkit prompt: layer-shell key delivery needs it). The surface
-    // only maps while the picker is open.
+    // Keyboard focus while open so arrows/Enter/Esc work (same requirement as
+    // the polkit prompt: layer-shell key delivery needs it).
     focusable: true
     visible: win.anim > 0.01
 
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-wallpaper"
 
-    property real anim: 0
-    Behavior on anim { NumberAnimation { duration: 160 } }
     property bool opened: WallpaperState.open
-    // Keyboard cursor into the grid; starts on the current wallpaper.
-    property int selected: 0
+    property real anim: 0
+    Behavior on anim { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
     onOpenedChanged: {
         win.anim = win.opened ? 1 : 0;
         if (win.opened) {
             var idx = 0;
             for (var i = 0; i < WallpaperState.wallpapers.length; i++) {
-                if (WallpaperState.isCurrent(WallpaperState.wallpapers[i])) {
-                    idx = i;
-                    break;
-                }
+                if (WallpaperState.isCurrent(WallpaperState.wallpapers[i])) { idx = i; break; }
             }
             win.selected = idx;
+            selectorFlick.contentX = win.offsetFor(idx);
         }
     }
 
-    // Keyboard navigation: arrows move in the 3-column grid, Enter/Space
-    // applies, Esc closes.
+    // Keyboard cursor. Kept as an index, not the name, so a refresh that
+    // reorders the list does not silently select a different image.
+    property int selected: 0
+    readonly property int cardW: 300
+    readonly property int cardH: 200
+    readonly property int gap: 18
+
+    function offsetFor(i) {
+        // Centre the focused card in the strip.
+        return Math.max(0, i * (cardW + gap) - (selectorFlick.width - cardW) / 2);
+    }
+
     Item {
         anchors.fill: parent
         focus: WallpaperState.open
         Keys.onPressed: function(event) {
             var n = WallpaperState.wallpapers.length;
-            if (n === 0) return;
-            var cols = 3;
-            var s = win.selected;
-            if (event.key === Qt.Key_Left) s = Math.max(0, s - 1);
-            else if (event.key === Qt.Key_Right) s = Math.min(n - 1, s + 1);
-            else if (event.key === Qt.Key_Up) s = Math.max(0, s - cols);
-            else if (event.key === Qt.Key_Down) s = Math.min(n - 1, s + cols);
-            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
-                     || event.key === Qt.Key_Space) {
-                WallpaperState.applyName(WallpaperState.wallpapers[s]);
+            if (event.key === Qt.Key_Escape) {
                 WallpaperState.open = false;
                 event.accepted = true;
                 return;
-            } else if (event.key === Qt.Key_Escape) {
+            }
+            if (n === 0) return;
+            var s = win.selected;
+            if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
+                s = Math.max(0, s - 1);
+            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
+                s = Math.min(n - 1, s + 1);
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                       || event.key === Qt.Key_Space) {
+                WallpaperState.applyName(WallpaperState.wallpapers[s]);
                 WallpaperState.open = false;
                 event.accepted = true;
                 return;
@@ -82,204 +92,237 @@ PanelWindow {
                 return;
             }
             win.selected = s;
+            selectorFlick.contentX = win.offsetFor(s);
             event.accepted = true;
         }
     }
 
+    // Backdrop: darker than the quick panel so the previews are the subject.
     Rectangle {
-        anchors.centerIn: parent
-        width: 700
-        implicitHeight: Math.min(bodyCol.implicitHeight + 28, 560)
-        radius: 14
-        color: Theme.base01
-        border.color: Theme.base03
-        border.width: 1
-        opacity: win.anim
-        scale: 0.97 + win.anim * 0.03
-        transformOrigin: Item.Top
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.5 * win.anim)
+    }
 
-        Column {
-            id: bodyCol
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 14
+    MouseArea {
+        anchors.fill: parent
+        enabled: WallpaperState.open
+        onClicked: WallpaperState.open = false
+    }
+
+    Column {
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 80, 1100)
+        spacing: 16
+        opacity: win.anim
+
+        // ── Header ─────────────────────────────────────────────
+        Row {
+            width: parent.width
             spacing: 10
 
-            Row {
-                width: parent.width
-                spacing: 10
+            Column {
+                width: parent.width - 34
+                spacing: 1
 
-                Column {
-                    width: parent.width - 32
-                    spacing: 1
-
-                    Text {
-                        text: "Wallpaper"
-                        color: Theme.base07
-                        font.family: Theme.fontUi
-                        font.pixelSize: 15
-                        font.weight: Font.Bold
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: WallpaperState.applying ? "Applying + matugen…" : (WallpaperState.current !== "" ? WallpaperState.current : WallpaperState.dir)
-                        color: Theme.base05
-                        font.family: Theme.fontUi
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideMiddle
-                    }
+                Text {
+                    text: "Wallpaper"
+                    color: Theme.glassText
+                    font.family: Theme.fontUi
+                    font.pixelSize: 18
+                    font.weight: Font.Bold
                 }
 
-                Rectangle {
-                    width: 24
-                    height: 24
-                    radius: 7
-                    color: closeMouse.containsMouse ? Theme.base02 : "transparent"
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "✕"
-                        color: Theme.base06
-                        font.family: Theme.fontUi
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                    }
-
-                    MouseArea {
-                        id: closeMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: WallpaperState.open = false
-                    }
+                Text {
+                    width: parent.width
+                    text: WallpaperState.applying
+                        ? "Applying + generating theme…"
+                        : "← → to preview · Enter to apply · Esc to cancel"
+                    color: Theme.glassTextDim
+                    font.family: Theme.fontUi
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
                 }
             }
 
             Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.base03
-            }
+                width: 26
+                height: 26
+                radius: 8
+                color: closeArea.containsMouse ? Theme.glassRaised : "transparent"
 
-            Flickable {
-                id: scroller
-                width: parent.width
-                height: Math.min(grid.implicitHeight, 440)
-                contentWidth: width
-                contentHeight: grid.implicitHeight
-                clip: true
-                flickableDirection: Flickable.VerticalFlick
-                boundsBehavior: Flickable.StopAtBounds
-
-                // Explicit wheel scrolling: the delegates' MouseAreas
-                // would otherwise swallow wheel events.
-                WheelHandler {
-                    onWheel: function(event) {
-                        var maxY = Math.max(0, scroller.contentHeight - scroller.height);
-                        scroller.contentY = Math.min(maxY, Math.max(0, scroller.contentY - event.angleDelta.y));
-                    }
+                Text {
+                    anchors.centerIn: parent
+                    text: "✕"
+                    color: Theme.glassTextDim
+                    font.pixelSize: 13
                 }
 
-                Grid {
-                    id: grid
-                    width: parent.width
-                    columns: 3
-                    columnSpacing: 10
-                    rowSpacing: 10
+                MouseArea {
+                    id: closeArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: WallpaperState.open = false
+                }
+            }
+        }
 
-                    Repeater {
-                        model: WallpaperState.wallpapers
-                        delegate: Rectangle {
-                            required property string modelData
-                            required property int index
-                            property string name: modelData
-                            property bool isCurrent: WallpaperState.isCurrent(name)
-                            property bool kbSelected: index === win.selected
+        // ── Preview strip ──────────────────────────────────────
+        Flickable {
+            id: selectorFlick
+            width: parent.width
+            height: win.cardH + 44
+            contentWidth: Math.max(width, strip.implicitWidth)
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            Behavior on contentX { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
-                            width: Math.floor((grid.width - 20) / 3)
-                            height: 150
-                            radius: 10
-                            color: (thumbMouse.containsMouse || kbSelected) ? Theme.base02 : "transparent"
-                            border.color: isCurrent ? Theme.base07 : (kbSelected ? Theme.base05 : Theme.base03)
-                            border.width: (isCurrent || kbSelected) ? 2 : 1
+            WheelHandler {
+                onWheel: function(event) {
+                    var n = WallpaperState.wallpapers.length;
+                    if (n === 0) return;
+                    var s = Math.min(n - 1, Math.max(0,
+                        win.selected + (event.angleDelta.y < 0 ? 1 : -1)));
+                    win.selected = s;
+                    selectorFlick.contentX = win.offsetFor(s);
+                }
+            }
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
+            Row {
+                id: strip
+                x: Math.max(0, (selectorFlick.width - implicitWidth) / 2)
+                spacing: win.gap
 
-                            Column {
-                                anchors.centerIn: parent
-                                width: parent.width - 12
-                                spacing: 6
+                Repeater {
+                    model: WallpaperState.wallpapers
+                    delegate: Item {
+                        id: card
+                        required property string modelData
+                        required property int index
 
-                                Rectangle {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width
-                                    height: 108
-                                    radius: 7
-                                    color: Theme.base02
-                                    clip: true
+                        property string name: modelData
+                        property bool focused: index === win.selected
+                        property bool current: WallpaperState.isCurrent(name)
 
-                                    Image {
-                                        anchors.fill: parent
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        cache: true
-                                        smooth: true
-                                        mipmap: true
-                                        sourceSize.width: 400
-                                        source: "file://" + WallpaperState.fullPath(name)
-                                    }
+                        width: win.cardW
+                        height: win.cardH + 40
 
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 7
-                                        color: "transparent"
-                                        border.color: Theme.base03
-                                        border.width: 1
-                                    }
+                        // Card + caption, scaled about the bottom so the row
+                        // keeps a common baseline while neighbours grow.
+                        Column {
+                            width: parent.width
+                            spacing: 8
+                            anchors.bottom: parent.bottom
+
+                            Rectangle {
+                                width: parent.width
+                                height: win.cardH
+                                radius: 12
+                                color: Theme.glassRaised
+                                clip: true
+                                border.width: card.focused ? 3 : 1
+                                border.color: card.focused
+                                    ? Theme.accent
+                                    : (card.current ? Theme.glassBorder
+                                        : Qt.rgba(0, 0, 0, 0))
+                                // Focus lifts the card; it does not change the
+                                // layout, which keeps the strip from jumping.
+                                scale: card.focused ? 1.0 : 0.94
+                                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                                Image {
+                                    anchors.fill: parent
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    smooth: true
+                                    mipmap: true
+                                    sourceSize.width: 600
+                                    source: "file://" + WallpaperState.fullPath(name)
+                                    // Dim unfocused previews so the focused one
+                                    // reads without needing a bigger box.
+                                    opacity: card.focused ? 1 : 0.55
+                                    Behavior on opacity { NumberAnimation { duration: 130 } }
                                 }
 
-                                Text {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width
-                                    text: (isCurrent ? "● " : "") + name
-                                    color: isCurrent ? Theme.base07 : Theme.base06
-                                    font.family: Theme.fontUi
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideMiddle
-                                    horizontalAlignment: Text.AlignHCenter
+                                // Current-wallpaper badge.
+                                Rectangle {
+                                    visible: card.current
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: 8
+                                    width: badge.implicitWidth + 14
+                                    height: 20
+                                    radius: 10
+                                    color: Theme.accent
+
+                                    Text {
+                                        id: badge
+                                        anchors.centerIn: parent
+                                        text: "current"
+                                        color: Theme.glass
+                                        font.family: Theme.fontUi
+                                        font.pixelSize: 9
+                                        font.weight: Font.Bold
+                                    }
                                 }
                             }
 
-                            MouseArea {
-                                id: thumbMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onContainsMouseChanged: if (containsMouse) win.selected = index
-                                onClicked: {
-                                    WallpaperState.applyName(name);
-                                    WallpaperState.open = false;
-                                }
+                            Text {
+                                width: parent.width
+                                text: name.replace(/\.[^.]+$/, "")
+                                color: card.focused ? Theme.accent : Theme.glassTextDim
+                                font.family: Theme.fontUi
+                                font.pixelSize: 12
+                                font.weight: card.focused ? Font.Bold : Font.DemiBold
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideMiddle
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: if (containsMouse) win.selected = index
+                            onClicked: {
+                                WallpaperState.applyName(name);
+                                WallpaperState.open = false;
                             }
                         }
                     }
                 }
             }
+        }
+
+        // ── Footer: live filename + count ──────────────────────
+        Row {
+            width: parent.width
+            spacing: 8
 
             Text {
-                width: parent.width
-                text: WallpaperState.wallpapers.length === 0 ? "No images in ~/Pictures/Wallpapers." : ""
-                visible: text !== ""
-                color: Theme.base04
+                width: parent.width - countLabel.implicitWidth - 8
+                text: WallpaperState.wallpapers.length === 0
+                    ? "No images in " + WallpaperState.dir
+                    : (WallpaperState.wallpapers[win.selected] || "")
+                color: Theme.glassTextDim
+                font.family: Theme.fontMono
+                font.pixelSize: 11
+                elide: Text.ElideMiddle
+            }
+
+            Text {
+                id: countLabel
+                text: WallpaperState.wallpapers.length + " images"
+                color: Theme.glassTextDim
+                opacity: 0.7
                 font.family: Theme.fontUi
-                font.pixelSize: 12
+                font.pixelSize: 10
                 font.weight: Font.DemiBold
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
             }
         }
     }

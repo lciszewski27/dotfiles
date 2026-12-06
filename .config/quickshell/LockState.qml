@@ -23,6 +23,12 @@ Singleton {
     property bool locked: false
     property string failMessage: ""
 
+    // True once the compositor confirms a lock surface is mapped and secured.
+    // WlSessionLock exposes it; PowerState waits for it before suspending.
+    property bool secure: false
+
+    onLockedChanged: if (!root.locked) root.secure = false
+
     property PamContext pam: PamContext {
         config: "login"
 

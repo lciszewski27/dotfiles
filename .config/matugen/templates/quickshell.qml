@@ -43,6 +43,26 @@ Singleton {
     readonly property color outline: "{{colors.outline.default.hex}}"
     readonly property color outlineVariant: "{{colors.outline_variant.default.hex}}"
 
+    // ── Glass layer (bar pills, dialogs, OSDs) ─────────────────────────────
+    // Every role below is an ALIAS of a Base16 slot so the whole glass stack is
+    // driven by the wallpaper-derived palette, not by a second colour system.
+    // Alpha is added by the QML at render time — keep these opaque here.
+    //
+    //   base00 darkest    base01 card tint      base02 raised / hover
+    //   base03 border     base04 dim text       base06 text        base07 accent
+    readonly property color glass: "{{base16.base01.default.hex | lighten:4}}"
+    readonly property color glassRaised: "{{base16.base02.default.hex | lighten:4}}"
+    readonly property color glassBorder: "{{base16.base03.default.hex}}"
+    readonly property color glassText: "{{base16.base06.default.hex}}"
+    readonly property color glassTextDim: "{{base16.base05.default.hex}}"
+    readonly property color accent: "{{base16.base07.default.hex}}"
+    readonly property color accentSoft: "{{base16.base04.default.hex}}"
+
+    // ── Human-readable date formats (bar + lock + calendar) ────────────────
+    // Format strings for Qt.formatDateTime; a locale change needs no edit.
+    readonly property string longDate: "dddd, d MMMM"
+    readonly property string shortDate: "ddd, d MMM"
+
     // ── Typography / geometry ──────────────────────────────────────────────
 <* if {{ is_dark_mode }} *>
     readonly property bool isDark: true
@@ -51,6 +71,11 @@ Singleton {
 <* endif *>
     readonly property string fontUi: "Quicksand"
     readonly property string fontMono: "GeistMono Nerd Font"
-    readonly property int panelHeight: 24
-    readonly property int pillRadius: 11
+
+    // ── Iconography ────────────────────────────────────────────────────────
+    // The CachyOS mark is shipped as a Nerd Font private-use glyph (U+F385),
+    // so it needs no image asset and takes the theme colour like any text.
+    readonly property string glyphCachy: ""
+    readonly property int panelHeight: 26
+    readonly property int pillRadius: 12
 }

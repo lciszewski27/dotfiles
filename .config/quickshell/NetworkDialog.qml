@@ -106,7 +106,7 @@ DialogWindow {
 
             Text {
                 text: "Wi-Fi"
-                color: Theme.base07
+                color: Theme.accent
                 font.family: Theme.fontUi
                 font.pixelSize: 13
                 font.weight: Font.Bold
@@ -117,7 +117,7 @@ DialogWindow {
                 text: !Networking.wifiHardwareEnabled ? "Hardware disabled / no adapter"
                     : !Networking.wifiEnabled ? "Off"
                     : dlg.wifiDevice ? ("On · " + dlg.wifiNetworks.length + " networks") : "On"
-                color: Theme.base05
+                color: Theme.glassTextDim
                 font.family: Theme.fontUi
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
@@ -141,7 +141,7 @@ DialogWindow {
 
         Text {
             text: "Wired"
-            color: Theme.base05
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 11
             font.weight: Font.Bold
@@ -151,8 +151,8 @@ DialogWindow {
             width: parent.width
             height: 44
             radius: 10
-            color: dlg.wiredDevice && dlg.wiredDevice.connected ? Theme.base02 : "transparent"
-            border.color: Theme.base03
+            color: dlg.wiredDevice && dlg.wiredDevice.connected ? Theme.glassRaised : "transparent"
+            border.color: Theme.glassBorder
             border.width: dlg.wiredDevice && dlg.wiredDevice.connected ? 1 : 0
 
             Row {
@@ -166,7 +166,7 @@ DialogWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: ""
-                    color: Theme.base06
+                    color: Theme.glassText
                     font.family: Theme.fontMono
                     font.pixelSize: 15
                 }
@@ -179,7 +179,7 @@ DialogWindow {
                     Text {
                         width: parent.width
                         text: dlg.wiredDevice ? (dlg.wiredDevice.network ? dlg.wiredDevice.network.name : dlg.wiredDevice.name) : ""
-                        color: Theme.base06
+                        color: Theme.glassText
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: Font.Bold
@@ -189,7 +189,7 @@ DialogWindow {
                     Text {
                         width: parent.width
                         text: dlg.wiredDevice ? (dlg.wiredDevice.connected ? (dlg.wiredDevice.address || "Connected") : "Disconnected") : ""
-                        color: Theme.base05
+                        color: Theme.glassTextDim
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         elide: Text.ElideRight
@@ -201,15 +201,15 @@ DialogWindow {
                     width: 62
                     height: 24
                     radius: 7
-                    color: discMouse.containsMouse ? Theme.base03 : Theme.base02
-                    border.color: Theme.base03
+                    color: discMouse.containsMouse ? Theme.glassBorder : Theme.glassRaised
+                    border.color: Theme.glassBorder
                     border.width: 1
                     visible: dlg.wiredDevice && dlg.wiredDevice.connected
 
                     Text {
                         anchors.centerIn: parent
                         text: "Disconnect"
-                        color: Theme.base07
+                        color: Theme.accent
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         font.weight: Font.Bold
@@ -235,7 +235,7 @@ DialogWindow {
 
         Text {
             text: "Networks"
-            color: Theme.base05
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 11
             font.weight: Font.Bold
@@ -245,7 +245,7 @@ DialogWindow {
             width: parent.width
             text: dlg.wifiNetworks.length === 0 ? "Scanning…" : ""
             visible: text !== ""
-            color: Theme.base04
+            color: Theme.glassTextDim
             font.family: Theme.fontUi
             font.pixelSize: 12
             font.weight: Font.DemiBold
@@ -261,8 +261,8 @@ DialogWindow {
                 width: parent.width
                 height: expanded ? 96 : 52
                 radius: 10
-                color: net.connected ? Theme.base02 : (expanded ? Theme.base02 : "transparent")
-                border.color: net.connected || expanded ? Theme.base03 : "transparent"
+                color: net.connected ? Theme.glassRaised : (expanded ? Theme.glassRaised : "transparent")
+                border.color: net.connected || expanded ? Theme.glassBorder : "transparent"
                 border.width: 1
 
                 Behavior on height { NumberAnimation { duration: 140 } }
@@ -298,7 +298,7 @@ DialogWindow {
                                 if (s > 0.05) return "▂";
                                 return "·";
                             }
-                            color: net.connected ? Theme.base07 : Theme.base05
+                            color: net.connected ? Theme.accent : Theme.glassTextDim
                             font.family: Theme.fontMono
                             font.pixelSize: 12
                             horizontalAlignment: Text.AlignHCenter
@@ -312,7 +312,7 @@ DialogWindow {
                             Text {
                                 width: parent.width
                                 text: net.name || "Hidden network"
-                                color: Theme.base06
+                                color: Theme.glassText
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 font.weight: Font.Bold
@@ -324,7 +324,7 @@ DialogWindow {
                                 text: net.connected ? "Connected" + (net.stateChanging ? "…" : "")
                                     : net.stateChanging ? "Connecting…"
                                     : (net.known ? WifiSecurityType.toString(net.security) + " · known" : WifiSecurityType.toString(net.security))
-                                color: Theme.base05
+                                color: Theme.glassTextDim
                                 font.family: Theme.fontUi
                                 font.pixelSize: 11
                                 elide: Text.ElideRight
@@ -336,14 +336,14 @@ DialogWindow {
                             width: 62
                             height: 24
                             radius: 7
-                            color: joinMouse.containsMouse ? Theme.base03 : Theme.base02
-                            border.color: Theme.base03
+                            color: joinMouse.containsMouse ? Theme.glassBorder : Theme.glassRaised
+                            border.color: Theme.glassBorder
                             border.width: 1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: net.connected ? "Disconnect" : "Connect"
-                                color: Theme.base07
+                                color: Theme.accent
                                 font.family: Theme.fontUi
                                 font.pixelSize: 11
                                 font.weight: Font.Bold
@@ -363,15 +363,15 @@ DialogWindow {
                             width: 48
                             height: 24
                             radius: 7
-                            color: forgetMouse.containsMouse ? Theme.base03 : "transparent"
-                            border.color: Theme.base03
+                            color: forgetMouse.containsMouse ? Theme.glassBorder : "transparent"
+                            border.color: Theme.glassBorder
                             border.width: 1
                             visible: net.known && !net.connected
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "Forget"
-                                color: Theme.base06
+                                color: Theme.glassText
                                 font.family: Theme.fontUi
                                 font.pixelSize: 11
                                 font.weight: Font.DemiBold
@@ -397,8 +397,8 @@ DialogWindow {
                             width: parent.width - 70
                             height: 30
                             radius: 8
-                            color: Theme.base01
-                            border.color: Theme.base03
+                            color: Theme.glass
+                            border.color: Theme.glassBorder
                             border.width: 1
 
                             TextInput {
@@ -406,7 +406,7 @@ DialogWindow {
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
                                 verticalAlignment: TextInput.AlignVCenter
-                                color: Theme.base06
+                                color: Theme.glassText
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 echoMode: TextInput.Password
@@ -420,7 +420,7 @@ DialogWindow {
                                 anchors.leftMargin: 10
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "Password…"
-                                color: Theme.base04
+                                color: Theme.glassTextDim
                                 font.family: Theme.fontUi
                                 font.pixelSize: 12
                                 visible: dlg.psk === ""
@@ -431,12 +431,12 @@ DialogWindow {
                             width: 32
                             height: 30
                             radius: 8
-                            color: Theme.base07
+                            color: Theme.accent
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "→"
-                                color: Theme.base01
+                                color: Theme.glass
                                 font.pixelSize: 14
                                 font.weight: Font.Bold
                             }
@@ -453,13 +453,13 @@ DialogWindow {
                             height: 30
                             radius: 8
                             color: "transparent"
-                            border.color: Theme.base03
+                            border.color: Theme.glassBorder
                             border.width: 1
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "✕"
-                                color: Theme.base05
+                                color: Theme.glassTextDim
                                 font.pixelSize: 12
                             }
 
@@ -482,7 +482,7 @@ DialogWindow {
         width: parent.width
         text: dlg.errorText
         visible: dlg.errorText !== ""
-        color: Theme.m3Error
+        color: Theme.base08
         font.family: Theme.fontUi
         font.pixelSize: 11
         font.weight: Font.DemiBold
@@ -492,7 +492,7 @@ DialogWindow {
     Text {
         width: parent.width
         text: "Right-click the pill for system settings · middle-click opens nmtui."
-        color: Theme.base04
+        color: Theme.glassTextDim
         font.family: Theme.fontUi
         font.pixelSize: 11
         font.weight: Font.DemiBold

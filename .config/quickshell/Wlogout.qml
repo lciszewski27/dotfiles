@@ -96,7 +96,7 @@ PanelWindow {
                 width: 280
                 height: 280
                 radius: 36
-                color: btnMouse.containsMouse ? Theme.base07 : "transparent"
+                color: btnMouse.containsMouse ? Theme.accent : "transparent"
 
                 Behavior on color { ColorAnimation { duration: 200 } }
 

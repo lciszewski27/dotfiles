@@ -1,9 +1,11 @@
 # Quickshell bar + session
 
-Quickshell bar + notifications + power menu + lockscreen (replaces removed
-`~/.config/waybar`, `~/.config/dunst`, `~/.config/wlogout`, `hyprlock`).
-Module order, glyphs and interactions kept, with **Matugen-generated colours**:
-every colour lives in `Theme.qml`, regenerated on each wallpaper change.
+Quickshell session shell: bar + notifications + power menu + lockscreen +
+quick settings + idle policy (replaces removed
+`~/.config/waybar`, `~/.config/dunst`, `~/.config/wlogout`, `hyprlock`,
+hypridle). Module order, glyphs and interactions kept, with
+**Matugen-generated colours**: every colour lives in `Theme.qml`, regenerated on
+each wallpaper change, and the glass surfaces derive from the Base16 palette.
 
 ## Run it
 
@@ -40,14 +42,28 @@ Hyprland-side (already applied):
 
 | File | Role |
 | --- | --- |
-| `shell.qml` | Shell root, top layer-shell panel, left/center/right layout |
+| `shell.qml` | Shell root, bar layer-shell panel, IPC handlers, overlay wiring |
+| `Surface.qml` | Shared glass card (tint + border + highlight) behind every floating element |
+| `QuickState.qml` | Singleton: quick-settings open flag |
+| `QuickPanel.qml` | Quick settings: toggles, power profile, audio, now-playing, session |
+| `QuickModule.qml` | Control-centre pill: the CachyOS mark opens Quick Settings |
+| `QTile.qml` | One quick-settings tile (glyph, title, state dot) |
+| `NightLightState.qml` | hyprsunset control + light/dark scheme switch |
+| `IdleState.qml` | Idle policy: dim → lock → DPMS (replaces hypridle) |
+| `DimLayer.qml` | Idle dim overlay |
+| `OsdState.qml` | Singleton: volume/media/keyboard OSD state + Hyprland event bridge |
+| `OsdWindow.qml` | Top-centre OSD stack (volume, media, caps lock, layout) |
+| `MediaState.qml` | Singleton: which player is active + transport (used by keys and pill) |
+| `Toast.qml` | One notification card, incl. inline reply |
+| `TrayMenu.qml` | DBusMenu popover for tray right-click menus |
 | `Theme.qml` | **Matugen output** — Base16 + Material 3 colours and fonts |
 | `Pill.qml` | Shared pill, tooltip, hover/click/wheel handling |
 | `TooltipPopup.qml` | Matugen-styled tooltip in its own popup window (fade/hang timers, screen-safe anchor) |
 | `CalendarDialog.qml` | Interactive month calendar popup (Qt `MonthGrid` / `DayOfWeekRow`) |
 | `Workspaces.qml` | `hyprland/workspaces` (1–5 always, 6–10 only when used, Chinese numerals, scroll) |
 | `MprisModule.qml` | `mpris` (title/artist, player icons, wheel = prev/next) |
-| `TrayModule.qml` | `tray` (StatusNotifier items with tooltips) |
+| `TrayModule.qml` | Tray pill: glass Surface around `TrayRow` |
+| `TrayRow.qml` | StatusNotifier icons (activate / secondary / DBusMenu) |
 | `CountdownModule.qml` | Port of the Go `countdown` module |
 | `WeatherModule.qml` | Port of the Go `weather` module |
 | `BluetoothModule.qml` | `bluetooth` (label + dialog; click opens, middle toggles power) |
@@ -66,7 +82,6 @@ Hyprland-side (already applied):
 | `WallpaperState.qml` | Singleton: wallpaper list, apply (save + matugen + reload), restore on start |
 | `WallpaperLayer.qml` | Desktop background on the Background layer (crossfade + grow, no daemon) |
 | `WallpaperPicker.qml` | Centered thumbnail grid over ~/Pictures/Wallpapers (`qs ipc call wallpaper …`) |
-| `PowerModule.qml` | Session/power ⏻ pill (opens overlay, right-click locks) |
 | `PowerState.qml` | Singleton: overlay open flag + session actions (quickshell-owned, ex-wlogout) |
 | `Wlogout.qml` | Fullscreen session overlay: dim + frosted blur, 5 PNG-icon buttons, S/R/E/H/L |
 | `DialogWindow.qml` | Shared Matugen card shell for the Bluetooth/Network popovers |
@@ -90,17 +105,31 @@ Regenerate everything with `matugen image <wallpaper>` (or your existing
 theme-change script). The panel watches its files, so a regenerated
 `Theme.qml` is picked up by hot reload.
 
-Slots used by the panel:
+Slots used by the panel. Every glass role is an **alias of a Base16 slot**, so
+the bar, popovers, OSDs and toasts all re-theme together from one wallpaper:
 
-- `base01` — pill background and tooltip/menu background
-- `base03` — tooltip and slider trough border
-- `base06` — primary text
-- `base07` — active workspace, accents and slider highlight
-- `m3Error` — errors / overdue / many updates
-- `primary`, `surface`, `outline`, … — available for future modules
+| Role | Base16 slot |
+| --- | --- |
+| `glass` (pill/card tint) | `base01` |
+| `glassRaised` (raised cards, hover) | `base02` |
+| `glassBorder` | `base03` |
+| `accentSoft` | `base04` |
+| `glassTextDim` | `base05` |
+| `glassText` | `base06` |
+| `accent` | `base07` |
+| `base08` | error/urgent colour |
 
-The Base16 slots use the same one-tone surface lift as the Waybar palette, so
-panel, compositor, terminal and notifications stay in the same family.
+Alpha is never baked into `Theme.qml` (matugen regenerates it and must stay
+opaque). Translucency lives in `Surface.qml`, which every pill, popover, OSD and
+toast builds on:
+- `tintOpacity` — how much wallpaper shows through a bar pill (0.62)
+- `raised: true` — popovers/toasts use `base02` for more body
+- a 1px white top highlight reads as a glass edge
+
+Hyprland's blur rules match the same layer namespaces (`quickshell-bar`,
+`quickshell-notify`, `quickshell-quick`,
+`quickshell-wallpaper`, `quickshell-osd`, `quickshell-polkit`,
+`quickshell-wlogout`), so the frosted effect and the tints tune together.
 
 ## Ported Go modules
 
@@ -118,6 +147,55 @@ ported to `Ui.js` + QML:
 Waybar arguments map to properties at the top of each module file, e.g.
 `targetText`, `targetLabel`, `formatString` in `CountdownModule.qml` and `city`
 in `WeatherModule.qml`.
+
+## Glass bar and quick settings
+
+The bar is a row of glass pills on the wallpaper (no full-width strip). Each
+module renders through `Pill.qml`, which is a `Surface`, so hover, tint and the
+Matugen tooltip are identical everywhere.
+
+Left group: `[updates] [control centre] [mpris]`; right group:
+`[tray] [countdown] [weather] [bluetooth] [volume] [network] [bell] [clock]`.
+
+The **control centre** pill uses the CachyOS mark as its icon. The distributor
+ships it as a Nerd Font private-use glyph (U+F385), so it is declared once in
+`Theme.qml` as `glyphCachy` and takes the theme colour like any text — no image
+asset and no extra bar element. The wallpaper-derived Base16 palette
+drives all of it (see *Colours from Matugen* above).
+
+The **wallpaper picker** (`SUPER+W`) is a window-switcher style strip rather
+than a grid: large previews, the focused one outlined in accent with its
+neighbours dimmed, `←/→` to preview, `Enter` to apply, `Esc` to cancel. The
+current wallpaper carries a "current" badge and starts focused.
+
+Quick settings (`SUPER+SHIFT+,` or `qs ipc call settings toggle`): Wi-Fi,
+Bluetooth, do-not-disturb, night-light, light/dark and power-profile tiles;
+volume with a device picker; a now-playing card with album art and transport;
+and a session row (lock / wallpaper / suspend). Tiles read live state from the
+owning service singleton, so nothing can drift from `nmcli` or `bluetoothctl`.
+
+- Night light needs `hyprsunset` (started lazily on first enable). Without it
+  the tile says so instead of silently doing nothing.
+- Power mode cycles Saver → Balanced → Performance and is disabled when the
+  hardware has no performance profile.
+
+## Idle and session
+
+`IdleState.qml` replaces hypridle with one `IdleMonitor` and chained timers:
+
+- 5 min — dim overlay (`DimLayer.qml`), any input clears it
+- 10 min — PAM lockscreen
+- 20 min — DPMS off (panel off, session still locked)
+
+An idle-inhibit or a fullscreen window keeps the session awake. Suspend waits
+for `WlSessionLock.secure` before calling `systemctl suspend`, so the login
+manager never resumes into an unlocked session.
+
+## OSDs and keyboard state
+
+`OsdState.qml` watches Hyprland's `caps_lock` and `activelayout` events and
+drives `OsdWindow.qml`: volume/media on one pill, CAPS LOCK / layout on a second
+so a volume change cannot hide the caps cue.
 
 ## Interactions
 

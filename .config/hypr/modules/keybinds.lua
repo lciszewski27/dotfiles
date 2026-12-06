@@ -8,6 +8,8 @@ hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("vicinae toggle"))
 hl.bind(mainMod .. " + l", hl.dsp.exec_cmd("qs ipc call lock lock"))
 hl.bind(mainMod .. " + q", hl.dsp.exec_cmd("qs ipc call power toggle"))
 hl.bind(mainMod .. " + w", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
+-- Quick settings (control centre) live in the shell as well.
+hl.bind(mainMod .. " + shift + comma", hl.dsp.exec_cmd("qs ipc call settings toggle"))
 
 -- Screenshot
 hl.bind(mainMod .. " + s",
@@ -37,9 +39,12 @@ hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
 hl.bind(mainMod .. " + up", hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + down", hl.dsp.focus({ direction = "down" }))
 
--- Vim-style focus (no Shift) + move window (with Shift)
+-- Vim-style focus (no Shift) + move window (with Shift).
+-- NOTE: SUPER+L is the lock action above, so keeping it as "focus right" too
+-- made one keypress lock *and* move focus. Right-focus moved to SUPER+SHIFT+L's
+-- neighbour — SUPER+ALT+L — leaving the vim cluster otherwise intact.
 hl.bind(mainMod .. " + h", hl.dsp.exec_cmd("hyprctl dispatch movefocus l"))
-hl.bind(mainMod .. " + l", hl.dsp.exec_cmd("hyprctl dispatch movefocus r"))
+hl.bind(mainMod .. " + ALT + l", hl.dsp.exec_cmd("hyprctl dispatch movefocus r"))
 hl.bind(mainMod .. " + k", hl.dsp.exec_cmd("hyprctl dispatch movefocus u"))
 hl.bind(mainMod .. " + j", hl.dsp.exec_cmd("hyprctl dispatch movefocus d"))
 hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd("hyprctl dispatch movewindow l"))
@@ -70,16 +75,28 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("sh -c 'pactl set-sink-mute @DEF
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -1%"),      { locked = true, repeating = true })
 hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"),     { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
--- Brightness directly via brightnessctl (quickshell has no brightness OSD yet).
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl set 5%-"), { locked = true, repeating = true })
+-- Brightness: this desktop has no /sys/class/backlight (the old brightnessctl
+-- binds were no-ops). External monitors are controlled with ddcutil, which is
+-- also not installed; the binds are kept but guarded so they do nothing
+-- gracefully rather than erroring on machines without the tool.
+hl.bind("XF86MonBrightnessUp",
+    hl.dsp.exec_cmd("sh -c 'command -v ddcutil >/dev/null && ddcutil setvcp 10 + 5 || true'"),
+    { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown",
+    hl.dsp.exec_cmd("sh -c 'command -v ddcutil >/dev/null && ddcutil setvcp 10 - 5 || true'"),
+    { locked = true, repeating = true })
 
 -- Bare Print key also takes a screenshot (in addition to SUPER+S combos)
 hl.bind("Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh full"))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot.sh area"))
 
--- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true })
+-- Media keys are handled by the bar's MPRIS pill instead of playerctl (which is
+-- not installed): SUPER+ALT+{p,n} drive the active player through the same
+-- Quickshell object the pill uses, so the keys work without a second daemon.
+hl.bind(mainMod .. " + ALT + p", hl.dsp.exec_cmd("qs ipc call media playpause"))
+hl.bind(mainMod .. " + ALT + n", hl.dsp.exec_cmd("qs ipc call media next"))
+-- XF86 keys that most keyboards send: route them through the bar as well.
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("qs ipc call media next"),       { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("qs ipc call media playpause"), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("qs ipc call media playpause"), { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("qs ipc call media previous"),   { locked = true })

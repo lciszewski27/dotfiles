@@ -70,13 +70,12 @@ PopupWindow {
 
     onShowChanged: root.anim = root.show ? 1 : 0
 
-    Rectangle {
+    Surface {
         id: card
         width: root.dialogWidth
-        color: Theme.base01
-        border.color: Theme.base03
-        border.width: 1
-        radius: 14
+        radius: 16
+        raised: true
+        tintOpacity: 0.90
         opacity: root.anim
         scale: 0.96 + root.anim * 0.04
         transformOrigin: Item.Top
@@ -107,7 +106,7 @@ PopupWindow {
 
                     Text {
                         text: root.title
-                        color: Theme.base07
+                        color: Theme.accent
                         font.family: Theme.fontUi
                         font.pixelSize: 15
                         font.weight: Font.Bold
@@ -117,7 +116,7 @@ PopupWindow {
                         width: parent.width
                         text: root.subtitle
                         visible: root.subtitle !== ""
-                        color: Theme.base05
+                        color: Theme.glassTextDim
                         font.family: Theme.fontUi
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -131,12 +130,12 @@ PopupWindow {
                     width: 24
                     height: 24
                     radius: 7
-                    color: closeMouse.containsMouse ? Theme.base02 : "transparent"
+                    color: closeMouse.containsMouse ? Theme.glassRaised : "transparent"
 
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        color: Theme.base06
+                        color: Theme.glassText
                         font.family: Theme.fontUi
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -155,7 +154,7 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: Theme.base03
+                color: Qt.rgba(Theme.glassBorder.r, Theme.glassBorder.g, Theme.glassBorder.b, 0.6)
             }
 
             // ── Scrollable content ────────────────────────────────

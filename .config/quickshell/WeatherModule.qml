@@ -52,6 +52,6 @@ Pill {
         root.stateClass = "";
     }
 
-    onClicked: Quickshell.execDetached(["ghostty", "-e", "sh", "-c",
+    onClicked: Quickshell.execDetached(["kitty", "-e", "sh", "-c",
         "curl v2.wttr.in/" + root.city + "; echo Done - press Enter to exit; read"])
 }

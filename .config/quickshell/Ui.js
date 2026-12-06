@@ -455,3 +455,49 @@ function calendarText(date) {
   }
   return out;
 }
+
+// ── Shared helpers added with the glass bar ───────────────────────────────
+
+
+/* "3h 12m", "12m", "45s" — for battery time-to-empty and media duration. */
+function humanDuration(seconds) {
+  var s = Math.max(0, Math.floor(seconds || 0));
+  if (s >= 3600) return Math.floor(s / 3600) + "h " + pad2(Math.floor((s % 3600) / 60)) + "m";
+  if (s >= 60) return Math.floor(s / 60) + "m";
+  return s + "s";
+}
+
+/* "0:07", "1:23:45" — media position/length. */
+function clockDuration(seconds) {
+  var s = Math.max(0, Math.floor(seconds || 0));
+  var h = Math.floor(s / 3600);
+  var m = Math.floor((s % 3600) / 60);
+  var sec = s % 60;
+  return h > 0 ? h + ":" + pad2(m) + ":" + pad2(sec) : m + ":" + pad2(sec);
+}
+
+function bytesRate(bytesPerSecond) {
+  var b = Math.max(0, bytesPerSecond || 0);
+  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB/s";
+  if (b >= 1024) return (b / 1024).toFixed(0) + " KB/s";
+  return Math.round(b) + " B/s";
+}
+
+/* Wi-Fi signal 0..100 -> Nerd Font bars. */
+function wifiIcon(strength) {
+  var s = strength || 0;
+  if (s >= 75) return "󰤨";
+  if (s >= 50) return "󰤥";
+  if (s >= 25) return "󰤢";
+  return "󰤟";
+}
+
+function batteryIcon(percent, charging) {
+  if (charging) return percent >= 90 ? "󰂅" : percent >= 60 ? "󰂋" : percent >= 30 ? "󰂆" : "󰢟";
+  if (percent >= 90) return "󰁹";
+  if (percent >= 70) return "󰂁";
+  if (percent >= 50) return "󰁾";
+  if (percent >= 30) return "󰁻";
+  if (percent >= 10) return "󰁺";
+  return "󰂎";
+}

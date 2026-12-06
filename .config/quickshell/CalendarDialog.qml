@@ -58,8 +58,8 @@ PopupWindow {
     Rectangle {
         id: card
         width: root.width
-        color: Theme.base01
-        border.color: Theme.base03
+        color: Theme.glass
+        border.color: Theme.glassBorder
         border.width: 1
         radius: 14
         opacity: root.anim
@@ -84,7 +84,7 @@ PopupWindow {
                 Text {
                     id: prev
                     text: "‹"
-                    color: Theme.base06
+                    color: Theme.glassText
                     font.family: Theme.fontUi
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
@@ -103,7 +103,7 @@ PopupWindow {
                     width: parent.width - prev.width - next.width - todayButton.width - 12
                     height: parent.height
                     text: Qt.formatDateTime(root.selectedDate, "MMMM yyyy")
-                    color: Theme.base07
+                    color: Theme.accent
                     font.family: Theme.fontUi
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
@@ -114,7 +114,7 @@ PopupWindow {
                 Text {
                     id: todayButton
                     text: "Today"
-                    color: Theme.base06
+                    color: Theme.glassText
                     font.family: Theme.fontUi
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -133,7 +133,7 @@ PopupWindow {
                 Text {
                     id: next
                     text: "›"
-                    color: Theme.base06
+                    color: Theme.glassText
                     font.family: Theme.fontUi
                     font.pixelSize: 20
                     font.weight: Font.DemiBold
@@ -152,7 +152,7 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 1
-                color: Theme.base03
+                color: Theme.glassBorder
             }
 
             Controls.DayOfWeekRow {
@@ -165,7 +165,7 @@ PopupWindow {
                     required property var model
                     width: Math.max(36, (weekRow.width - weekRow.spacing * 6) / 7)
                     text: model.shortName
-                    color: Theme.base05
+                    color: Theme.glassTextDim
                     font.family: Theme.fontUi
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -195,15 +195,15 @@ PopupWindow {
                     width: Math.max(36, (monthGrid.width - monthGrid.spacing * 6) / 7)
                     height: 30
                     radius: 8
-                    color: selected ? Theme.base02 : "transparent"
+                    color: selected ? Theme.glassRaised : "transparent"
                     border.width: model.today && !selected ? 1 : 0
-                    border.color: Theme.base07
+                    border.color: Theme.accent
                     opacity: model.month === monthGrid.month ? 1 : 0.35
 
                     Text {
                         anchors.centerIn: parent
                         text: cell.model.day
-                        color: cell.selected || cell.model.today ? Theme.base07 : Theme.base06
+                        color: cell.selected || cell.model.today ? Theme.accent : Theme.glassText
                         font.family: Theme.fontUi
                         font.pixelSize: 12
                         font.weight: cell.model.today || cell.selected ? Font.Bold : Font.DemiBold
@@ -218,7 +218,7 @@ PopupWindow {
             Text {
                 width: parent.width
                 text: Qt.formatDateTime(root.selectedDate, "dddd, d MMMM yyyy")
-                color: Theme.base05
+                color: Theme.glassTextDim
                 font.family: Theme.fontUi
                 font.pixelSize: 11
                 font.weight: Font.DemiBold

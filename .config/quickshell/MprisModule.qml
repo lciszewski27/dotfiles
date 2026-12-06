@@ -28,11 +28,7 @@ Pill {
     }
 
     function currentPlayer() {
-        var players = Mpris.players.values;
-        for (var i = 0; i < players.length; i++) {
-            if (players[i].trackTitle && players[i].trackTitle !== "") return players[i];
-        }
-        return players.length > 0 ? players[0] : null;
+        return MediaState.activePlayer();
     }
 
     function playerIcon() {
