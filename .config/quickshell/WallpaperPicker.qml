@@ -44,14 +44,7 @@ PanelWindow {
     Behavior on anim { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
     onOpenedChanged: {
         win.anim = win.opened ? 1 : 0;
-        if (win.opened) {
-            var idx = 0;
-            for (var i = 0; i < WallpaperState.wallpapers.length; i++) {
-                if (WallpaperState.isCurrent(WallpaperState.wallpapers[i])) { idx = i; break; }
-            }
-            win.selected = idx;
-            selectorFlick.contentX = win.offsetFor(idx);
-        }
+        if (win.opened) win.selectCurrent();
     }
 
     // Keyboard cursor. Kept as an index, not the name, so a refresh that
@@ -60,10 +53,41 @@ PanelWindow {
     readonly property int cardW: 300
     readonly property int cardH: 200
     readonly property int gap: 18
+    // The column hugs the strip instead of always being 1100px wide: with a
+    // fixed width the header/footer floated far away from a short strip of
+    // previews, so the picker looked scattered instead of centred. It grows
+    // to the full 1100px once there are enough wallpapers to scroll.
+    readonly property int stripWidth: {
+        var n = WallpaperState.wallpapers.length;
+        return n === 0 ? 320 : n * cardW + (n - 1) * gap;
+    }
+    readonly property int columnWidth: Math.max(320, Math.min(1100, win.stripWidth))
+
+    // Centre the strip on the current wallpaper. Called on open and again
+    // when the asynchronous directory listing lands (toggle() refreshes the
+    // list only after the open flag flips, so the current image may not be
+    // in `wallpapers` yet when onOpenedChanged first runs).
+    function selectCurrent() {
+        var idx = 0;
+        for (var i = 0; i < WallpaperState.wallpapers.length; i++) {
+            if (WallpaperState.isCurrent(WallpaperState.wallpapers[i])) { idx = i; break; }
+        }
+        win.selected = idx;
+        // Defer: on the wallpapers-changed path the delegates (and therefore
+        // contentWidth) may not have been laid out yet.
+        Qt.callLater(function() {
+            selectorFlick.contentX = win.offsetFor(win.selected);
+        });
+    }
 
     function offsetFor(i) {
-        // Centre the focused card in the strip.
-        return Math.max(0, i * (cardW + gap) - (selectorFlick.width - cardW) / 2);
+        // Centre the focused card in the strip, clamped to the scrollable
+        // range. Without the clamp, centring the last card of a strip that
+        // fits the viewport pushed contentX past the end and cut the first
+        // cards off on the left.
+        var maxX = Math.max(0, selectorFlick.contentWidth - selectorFlick.width);
+        var x = i * (cardW + gap) - (selectorFlick.width - cardW) / 2;
+        return Math.min(Math.max(0, x), maxX);
     }
 
     Item {
@@ -111,7 +135,7 @@ PanelWindow {
 
     Column {
         anchors.centerIn: parent
-        width: Math.min(parent.width - 80, 1100)
+        width: Math.min(parent.width - 80, win.columnWidth)
         spacing: 16
         opacity: win.anim
 
@@ -324,6 +348,16 @@ PanelWindow {
                 font.pixelSize: 10
                 font.weight: Font.DemiBold
             }
+        }
+    }
+
+    // The directory listing is asynchronous: when it lands after opening,
+    // re-centre on the current wallpaper instead of leaving the strip at
+    // whatever the (possibly empty) list produced in onOpenedChanged.
+    Connections {
+        target: WallpaperState
+        function onWallpapersChanged() {
+            if (win.opened) win.selectCurrent();
         }
     }
 }

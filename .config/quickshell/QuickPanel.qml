@@ -41,7 +41,9 @@ PanelWindow {
     // Start below the bar strip (bar is at y=5..35) so the card never covers
     // the modules it was opened from.
     margins.top: 38
-    implicitHeight: win.open ? 470 : 1
+    // Follow the card height: a fixed height clipped the footer whenever the
+    // content grew (taller tiles, expanded audio list, now-playing card).
+    implicitHeight: win.open ? card.implicitHeight + 6 : 1
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: win.open
@@ -71,6 +73,7 @@ PanelWindow {
         anchors.topMargin: 0
         radius: 20
         implicitHeight: body.implicitHeight + 28
+        clip: true
         raised: true
         tintOpacity: 0.92
         opacity: win.anim
@@ -98,6 +101,7 @@ PanelWindow {
                     spacing: 1
 
                     Text {
+                        width: parent.width
                         text: {
                             var h = new Date().getHours();
                             var who = Quickshell.env("USER") || "you";
@@ -109,6 +113,8 @@ PanelWindow {
                         font.family: Theme.fontUi
                         font.pixelSize: 16
                         font.weight: Font.Bold
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
                     }
 
                     Text {
@@ -223,16 +229,19 @@ PanelWindow {
                 visible: NightLightState.enabled && NightLightState.available
 
                 Text {
+                    width: 18
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰔎"
                     color: Theme.glassTextDim
                     font.family: Theme.fontMono
                     font.pixelSize: 13
+                    horizontalAlignment: Text.AlignHCenter
                 }
 
                 Controls.Slider {
                     id: tempSlider
-                    width: parent.width - 62
+                    // icon 18 + spacing 8 + spacing 8 + value label 42
+                    width: parent.width - 76
                     from: 2000
                     to: 6500
                     stepSize: 100
@@ -271,6 +280,8 @@ PanelWindow {
                     font.family: Theme.fontUi
                     font.pixelSize: 10
                     font.weight: Font.DemiBold
+                    maximumLineCount: 1
+                    elide: Text.ElideRight
                 }
             }
 
@@ -286,7 +297,8 @@ PanelWindow {
                 spacing: 10
 
                 Column {
-                    width: parent.width - 84
+                    // Two 34px buttons + two 10px row spacings.
+                    width: parent.width - 88
                     spacing: 4
 
                     Row {
@@ -294,22 +306,26 @@ PanelWindow {
                         spacing: 8
 
                         Text {
+                            width: 20
                             anchors.verticalCenter: parent.verticalCenter
                             text: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio.muted
                                 ? "󰝟" : "󰕾"
                             color: Theme.glassTextDim
                             font.family: Theme.fontMono
                             font.pixelSize: 15
+                            horizontalAlignment: Text.AlignHCenter
                         }
 
                         Text {
-                            width: parent.width - 34
+                            // icon 20 + spacing 8 + spacing 8 + chevron 24
+                            width: parent.width - 60
                             anchors.verticalCenter: parent.verticalCenter
                             text: audioSinkName()
                             color: Theme.glassText
                             font.family: Theme.fontUi
                             font.pixelSize: 12
                             font.weight: Font.DemiBold
+                            maximumLineCount: 1
                             elide: Text.ElideRight
                         }
 
@@ -374,7 +390,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: sinkMuted ? "󰝟" : "󰕾"
-                        color: sinkMuted ? Theme.base08 : Theme.glassText
+                        color: sinkMuted ? Theme.m3Error : Theme.glassText
                         font.family: Theme.fontMono
                         font.pixelSize: 15
                     }
@@ -438,7 +454,7 @@ PanelWindow {
                             anchors.left: parent.left
                             anchors.leftMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 34
+                            width: parent.width - 16
                             text: (Pipewire.defaultAudioSink === modelData ? "✓  " : "    ")
                                 + (modelData.description || modelData.name || "output")
                             color: modelData === Pipewire.defaultAudioSink
@@ -468,6 +484,7 @@ PanelWindow {
                 width: parent.width
                 height: 62
                 radius: 14
+                clip: true
                 visible: nowPlayer !== null
 
                 Row {
@@ -510,7 +527,11 @@ PanelWindow {
                     }
 
                     Column {
-                        width: parent.width - 42 - 96
+                        // artwork 42 + spacing 10 + transport row 102
+                        // (3 x 30px buttons + 2 x 6px spacing) + spacing 10.
+                        // The old -96 left the row 26px too wide, pushing the
+                        // next-track button outside the card.
+                        width: parent.width - 42 - 102 - 20
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
 

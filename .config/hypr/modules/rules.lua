@@ -58,11 +58,11 @@ hl.layer_rule({
 hl.layer_rule({
   match = { namespace = "^quickshell-notify$" },
   blur = true,
-  -- Force blur behind the ~90% opaque popup (same frosted effect as the
-  -- Ghostty window, which uses ignore_opacity + xray). A low threshold like
-  -- 0.3 leaves the surface effectively opaque, i.e. no visible blur.
-  ignore_alpha = true,
-  xray = true,
+  -- Force blur behind the translucent popup. A low threshold like 0.3 leaves
+  -- the surface effectively opaque, i.e. no visible blur. Do not set xray:
+  -- xray skips every tiled window and samples only the wallpaper, so a
+  -- notification over an app would show the app's text sharp.
+  ignore_alpha = 0.3,
 })
 hl.layer_rule({
   match = { namespace = "^quickshell-wlogout$" },
@@ -71,7 +71,24 @@ hl.layer_rule({
   xray = false,
 })
 
--- Every floating quickshell card blurs what is behind it. The tints are
+-- The launcher is a card-sized layer surface, so its body gets a real frosted
+-- blur. force it through the 74% tint like the notification popups.
+hl.layer_rule({
+  match = { namespace = "^quickshell-launcher$" },
+  blur = true,
+  ignore_alpha = 0.3,
+  no_anim = true,
+})
+
+-- Settings panel: large frosted card over the session, like the launcher.
+hl.layer_rule({
+  match = { namespace = "^quickshell-prefs$" },
+  blur = true,
+  ignore_alpha = 0.3,
+  no_anim = true,
+})
+
+-- Every other floating quickshell card blurs what is behind it. The tints are
 -- translucent (0.55-0.96), so a low `ignore_alpha` is enough; forcing
 -- ignore_alpha = true on these would blur the wallpaper through text and hurt
 -- legibility (the notification rule above is the deliberate exception).

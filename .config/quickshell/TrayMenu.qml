@@ -52,7 +52,10 @@ PopupWindow {
     implicitWidth: Math.max(180, content.implicitWidth)
     implicitHeight: content.implicitHeight
     visible: root.show && root.anim > 0.01
-    grabFocus: root.show
+    // The bar is a layer-shell surface, not an xdg_surface, so Qt cannot
+    // create a grabbing popup for it (the menu never appeared). A non-grabbing
+    // popup still receives clicks; entries close it explicitly.
+    grabFocus: false
 
     onClosed: if (root.show) root.dismissed()
 
@@ -88,7 +91,10 @@ PopupWindow {
 
                 Repeater {
                     model: opener.children
-                    delegate: MenuEntry { entry: modelData }
+                    delegate: MenuEntry {
+                        required property var modelData
+                        entry: modelData
+                    }
                 }
             }
         }

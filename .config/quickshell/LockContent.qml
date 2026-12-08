@@ -125,7 +125,7 @@ Item {
             height: 45
             radius: 12
             color: Theme.glass
-            border.color: LockState.failMessage !== "" ? Theme.base08 : Theme.accent
+            border.color: LockState.failMessage !== "" ? Theme.m3Error : Theme.accent
             border.width: 2
             opacity: stage(0.5, 0.9)
             transform: Translate { y: (1 - stage(0.5, 0.9)) * 22 }
@@ -172,7 +172,7 @@ Item {
             width: 320
             text: LockState.failMessage
             visible: LockState.failMessage !== ""
-            color: Theme.base08
+            color: Theme.m3Error
             font.family: Theme.fontUi
             font.pixelSize: 13
             font.weight: Font.DemiBold

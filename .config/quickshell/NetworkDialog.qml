@@ -482,7 +482,7 @@ DialogWindow {
         width: parent.width
         text: dlg.errorText
         visible: dlg.errorText !== ""
-        color: Theme.base08
+        color: Theme.m3Error
         font.family: Theme.fontUi
         font.pixelSize: 11
         font.weight: Font.DemiBold

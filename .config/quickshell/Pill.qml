@@ -60,6 +60,9 @@ Surface {
             anchors.leftMargin: iconItem.visible && labelText.visible ? 6 : 0
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
+            // An empty label must not reserve its 6px icon gap: icon-only
+            // pills (the CachyOS mark) otherwise look off-centre.
+            visible: root.label !== ""
             color: root.stateColor()
             font.family: root.textFont
             font.pixelSize: root.textSize
@@ -82,7 +85,7 @@ Surface {
 
     function stateColor() {
         if (root.stateClass === "error" || root.stateClass === "many" ||
-            root.stateClass === "overdue") return Theme.base08;
+            root.stateClass === "overdue") return Theme.m3Error;
         if (root.stateClass === "none" || root.stateClass === "empty") return Theme.glassTextDim;
         if (root.stateClass === "active" || root.stateClass === "soon" ||
             root.stateClass === "some") return Theme.accent;

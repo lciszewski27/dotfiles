@@ -2,7 +2,9 @@ local mainMod = "SUPER"
 
 -- Example binds, see https://wiki.hypr.land/Configuring/Basics/Binds/ for more
 hl.bind(mainMod .. " + return", hl.dsp.exec_cmd("kitty"))
-hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("vicinae toggle"))
+-- SUPER+SPACE is the Quickshell launcher (apps + inline calculator). Vicinae
+-- is still installed, but no longer owns this key or autostarts.
+hl.bind(mainMod .. " + space", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 -- Quickshell owns session lock (WlSessionLock + PAM) and power menu:
 -- SUPER+L locks, SUPER+Q opens the quickshell power overlay.
 hl.bind(mainMod .. " + l", hl.dsp.exec_cmd("qs ipc call lock lock"))
@@ -10,6 +12,8 @@ hl.bind(mainMod .. " + q", hl.dsp.exec_cmd("qs ipc call power toggle"))
 hl.bind(mainMod .. " + w", hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
 -- Quick settings (control centre) live in the shell as well.
 hl.bind(mainMod .. " + shift + comma", hl.dsp.exec_cmd("qs ipc call settings toggle"))
+-- Shell settings panel (bar widgets, appearance, system, session).
+hl.bind(mainMod .. " + comma", hl.dsp.exec_cmd("qs ipc call prefs toggle"))
 
 -- Screenshot
 hl.bind(mainMod .. " + s",

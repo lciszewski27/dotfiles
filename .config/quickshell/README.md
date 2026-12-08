@@ -1,7 +1,7 @@
 # Quickshell bar + session
 
-Quickshell session shell: bar + notifications + power menu + lockscreen +
-quick settings + idle policy (replaces removed
+Quickshell session shell: launcher + bar + notifications + power menu +
+lockscreen + quick settings + idle policy (replaces removed
 `~/.config/waybar`, `~/.config/dunst`, `~/.config/wlogout`, `hyprlock`,
 hypridle). Module order, glyphs and interactions kept, with
 **Matugen-generated colours**: every colour lives in `Theme.qml`, regenerated on
@@ -26,23 +26,32 @@ hl.exec_cmd("QS_ICON_THEME=Papirus-Dark quickshell")
 
 Hyprland-side (already applied):
 - `keybinds.lua`: volume media keys call `pactl` directly (bar OSD reacts
-  itself); `playerctl` media keys use the bar media OSD; SUPER+L runs
+  itself); `playerctl` media keys use the bar media OSD; SUPER+SPACE runs
+  `qs ipc call launcher toggle` (apps + calculator), SUPER+L runs
   `qs ipc call lock lock` (quickshell lock), SUPER+Q runs
   `qs ipc call power toggle` (quickshell power menu), SUPER+W runs
   `qs ipc call wallpaper toggle` (wallpaper picker).
 - No `dunst` / `waybar` / `wlogout` / `hyprlock` / `awww-daemon` autostart —
-  quickshell owns notifications, bar, power menu, lock and background.
+  quickshell owns notifications, bar, launcher, power menu, lock and
+  background. Vicinae is installed but no longer autostarts or owns
+  SUPER+SPACE.
+- Blur rule uses `namespace = "quickshell-bar"` (plus `quickshell-launcher`,
+  `quickshell-wlogout`, `quickshell-notify`, `quickshell-osd`) in
+  `~/.config/hypr/modules/rules.lua`.
 - polkit-gnome's autostart in `exec.lua` is commented out — the bar is the
   polkit agent now. If auth prompts ever stop appearing, make sure no other
   agent (polkit-gnome, hyprpolkitagent) is running: two agents can't register.
-- Blur rule uses `namespace = "quickshell-bar"` (plus `quickshell-wlogout`,
-  `quickshell-notify`, `quickshell-osd`) in `~/.config/hypr/modules/rules.lua`.
 
 ## Files
 
 | File | Role |
 | --- | --- |
 | `shell.qml` | Shell root, bar layer-shell panel, IPC handlers, overlay wiring |
+| `LauncherState.qml` | Singleton: launcher open flag, query, apps/windows/commands/emoji results, file + clipboard modes |
+| `Launcher.qml` | Raycast-style launcher: apps, windows, commands, calculator, web/file/clipboard modes (`qs ipc call launcher …`) |
+| `ShellPrefs.qml` | Singleton: persistent prefs in `settings.json` — which bar widgets are shown |
+| `PrefsPanel.qml` | Shell settings window (Appearance / Bar widgets / System / Session; `qs ipc call prefs …`) |
+| `clipboard-history.py` | `wl-paste --watch` helper: stores text clipboard history (0600 JSONL, sensitive copies skipped) |
 | `Surface.qml` | Shared glass card (tint + border + highlight) behind every floating element |
 | `QuickState.qml` | Singleton: quick-settings open flag |
 | `QuickPanel.qml` | Quick settings: toggles, power profile, audio, now-playing, session |
@@ -87,7 +96,80 @@ Hyprland-side (already applied):
 | `DialogWindow.qml` | Shared Matugen card shell for the Bluetooth/Network popovers |
 | `ToggleSwitch.qml` | Shared on/off toggle used by the dialogs |
 | `ClockModule.qml` | `clock` (time normally, full date on hover) + calendar popup |
-| `Ui.js` | Pure JS ports of the Go helpers (tables, formats, icon maps) |
+| `Ui.js` | Pure JS ports of the Go helpers (tables, formats, icon maps) + the launcher's expression parser |
+
+## Launcher
+
+SUPER+SPACE (or `qs ipc call launcher toggle`) opens a Raycast-style card.
+
+- Type to filter `DesktopEntry`s by name, generic name, comment, keyword or id.
+  Apps that are already open are marked `already open`; Enter focuses their
+  window instead of launching a second copy.
+- Open Hyprland windows are searchable by title/class (Enter focuses them),
+  alongside system commands (`Lock screen`, `Suspend`, `Restart`,
+  `Shut down`, `Log out`, Quick Settings, Wallpaper Picker, Window Overview,
+  Night Light, Appearance, Do Not Disturb, Terminal, media transport and
+  `Copy Date` / `Copy Date and Time`), and emoji/symbol search (`rocket`,
+  `check`, `★` — Enter copies the glyph).
+- Up/Down moves, Enter activates the selected row, Esc or a click outside closes.
+- A valid arithmetic expression adds a calculator row at the top. Enter on it
+  copies the answer with `wl-copy`. Examples: `1+1`, `2*(3+4)`, `sqrt(81)`,
+  `2pi`, `15%`.
+- Prefix modes: `f <term>` or `~/<term>` searches files under `$HOME` with
+  `fd` (Enter opens the file/shell default); `clip <term>` (or just `clip`)
+  searches the clipboard history (Enter copies the entry again). History is
+  kept by `clipboard-history.py` via `wl-paste --watch` in
+  `~/.local/state/quickshell/launcher/clipboard-history.jsonl` (0600, newest
+  100 text entries; copies marked sensitive are never stored).
+- Web prefixes open in the default browser: `g …` Google, `gh …` GitHub,
+  `yt …` YouTube, `wiki …` Wikipedia, `maps …` OpenStreetMap, `ddg …`
+  DuckDuckGo. Typing a bare domain (`github.com/foo`) offers an `Open …` row,
+  and a query with no matches at all falls back to a Google search row.
+- `qs ipc call launcher search "2+2"` opens the launcher with a prefilled query
+  (handy for scripts and for testing without synthesising key events).
+
+The parser in `Ui.js` only accepts numbers, `+ - * / % ^`, parentheses and the
+functions `sqrt cbrt abs sin cos tan asin acos atan log ln exp round floor ceil
+sign`, plus `pi`, `e` and `tau`. It never calls `eval()`.
+
+## Shell settings
+
+SUPER+comma (or `qs ipc call prefs toggle`, or the launcher's **Settings**
+command) opens the shell settings panel — a DE-style window with a category
+sidebar:
+
+- **Appearance** — dark/light scheme, night light + temperature slider,
+  wallpaper picker and wallpaper shuffle (accent colours follow Matugen).
+- **Desktop** — GNOME interface settings via `gsettings`
+  (`org.gnome.desktop.interface`): interface/monospace/document fonts,
+  text scaling, icon/GTK/cursor themes, cursor size, accent colour,
+  animations, battery percentage and clock format/weekday/date. The
+  interface font also restyles the shell itself (the family is written into
+  the Matugen template by `apply-fonts.py` and the theme is regenerated);
+  the monospace font only restyles the shell when it is a Nerd Font, since
+  bar glyphs live in the mono font's private-use area.
+- **Bar widgets** — show/hide each bar module (control-centre button,
+  updates, now-playing, tray, countdown, weather, battery, disk, Bluetooth,
+  audio, network, notifications, clock), the launcher row count, bar/tray
+  spacing sliders, arrow-button reordering within the left/right groups,
+  and the countdown's target date, icon glyph, title (toggleable on the
+  pill via `showCountdownTitle`) and format string.
+  Everything persists in `~/.config/quickshell/settings.json`
+  (`ShellPrefs.qml`) and applies live; modules stay loaded in the
+  background while hidden. Scriptable too:
+  `qs ipc call prefs widget showWeather false`,
+  `qs ipc call prefs move countdown -1`,
+  `qs ipc call prefs setInt barSpacing 16`.
+- **System** — Wi-Fi, Bluetooth, do-not-disturb, power profile cycle and
+  media transport, all bound to the live service singletons.
+- **Session** — lock / suspend / restart / shut down / log out plus a small
+  "about" readout (current wallpaper, scheme, enabled widget count).
+
+The panel looks like the launcher: a frosted-glass card (blur rule for
+`quickshell-prefs`, tint 0.62) with no fullscreen dim. Fonts and
+icon/GTK/cursor themes are picked from inline lists (`PickerField.qml`)
+populated from `fc-list` and the theme directories, not typed freehand.
+`qs ipc call prefs page <0-4>` opens it on a page.
 
 ## Colours from Matugen
 
@@ -117,7 +199,11 @@ the bar, popovers, OSDs and toasts all re-theme together from one wallpaper:
 | `glassTextDim` | `base05` |
 | `glassText` | `base06` |
 | `accent` | `base07` |
-| `base08` | error/urgent colour |
+| `base08` | lock-screen backdrop (near-black) |
+
+Error and urgent states use the Material 3 `m3Error` role rather than
+`base08`: Matugen's Base16 accent slots come out near-black for dark
+wallpapers, which made the update badge and critical toasts invisible.
 
 Alpha is never baked into `Theme.qml` (matugen regenerates it and must stay
 opaque). Translucency lives in `Surface.qml`, which every pill, popover, OSD and

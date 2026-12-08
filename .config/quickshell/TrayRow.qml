@@ -6,9 +6,9 @@ import Quickshell.Services.SystemTray
  * TrayRow.qml
  *
  * The status-notifier icons, drawn inline with no background of their own, so
- * the host (the QuickModule pill) supplies the glass and padding. Left click
- * activates, middle click secondaryActivates, right click opens the app's
- * DBusMenu through TrayMenu.
+ * the host (TrayModule) supplies the glass and padding. Left click activates,
+ * middle click secondaryActivates, right click opens the app's DBusMenu
+ * through TrayMenu.
  */
 Item {
     id: root
@@ -18,11 +18,24 @@ Item {
     property var menuItem: null
     property int iconSpacing: 9
 
-    readonly property int itemWidth: 14
+    function openFirstMenu() {
+        var items = SystemTray.items.values;
+        for (var i = 0; i < items.length; i++) {
+            if (items[i].hasMenu) {
+                root.menuItem = items[i];
+                console.log("OPENMENU item=" + items[i].id);
+                return;
+            }
+        }
+        console.log("OPENMENU no item");
+    }
 
-    visible: SystemTray.items.values.length > 0
-    implicitWidth: visible ? SystemTray.items.values.length * itemWidth
-        + (SystemTray.items.values.length - 1) * iconSpacing : 0
+    readonly property int itemWidth: 14
+    readonly property int count: SystemTray.items.values.length
+
+    visible: count > 0
+    implicitWidth: count > 0 ? count * itemWidth
+        + (count - 1) * iconSpacing : 0
     implicitHeight: Theme.panelHeight
 
     Row {

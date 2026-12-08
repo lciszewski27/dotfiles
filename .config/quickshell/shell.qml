@@ -10,8 +10,9 @@ import Quickshell.Services.Polkit
  *
  *   bar      [updates] [mpris]   [workspaces]   [quick] [tray] [matura]
  *            [weather] [bluetooth] [volume] [network] [bell] [clock]
- *   overlays power, wallpaper picker, window overview, quick settings,
- *            notifications, OSDs, polkit prompt and the PAM lockscreen.
+ *   overlays launcher, power, wallpaper picker, window overview, quick
+ *            settings, notifications, OSDs, polkit prompt and the PAM
+ *            lockscreen.
  *
  * Every colour comes from Theme.qml (Matugen). The glass tints/alphas live in
  * Surface.qml and the module files; Hyprland's blur rules match the layer
@@ -82,6 +83,39 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "prefs"
+        function toggle(): void { ShellPrefs.togglePanel(); }
+        function open(): void { ShellPrefs.showPanel(); }
+        function close(): void { ShellPrefs.closePanel(); }
+        function page(index: int): void {
+            ShellPrefs.page = index;
+            ShellPrefs.showPanel();
+        }
+        // Scriptable widget toggle, e.g. `qs ipc call prefs widget showWeather false`
+        // (keys: showQuick showUpdates showMedia showTray showCountdown
+        //  showWeather showBattery showDisk showBluetooth showAudio
+        //  showNetwork showBell showClock).
+        function widget(name: string, on: bool): void { ShellPrefs[name] = on; }
+        // Reorder a widget within its bar group: `qs ipc call prefs move countdown -1`
+        function move(name: string, dir: int): void { ShellPrefs.moveWidget(name, dir); }
+        // Integer prefs (barSpacing, traySpacing, launcherRows):
+        // `qs ipc call prefs setInt barSpacing 16`
+        function setInt(name: string, value: int): void { ShellPrefs[name] = value; }
+    }
+
+    IpcHandler {
+        target: "launcher"
+        function toggle(): void { LauncherState.toggle(); }
+        function open(): void { LauncherState.show(); }
+        function close(): void { LauncherState.close(); }
+        // Used by scripts and for testing without synthesising key events.
+        function search(text: string): void {
+            LauncherState.show();
+            LauncherState.setQuery(text);
+        }
+    }
+
+    IpcHandler {
         target: "nightlight"
         function toggle(): void { NightLightState.toggle(); }
         function set(temperature: int): void { NightLightState.setTemperature(temperature); }
@@ -106,6 +140,7 @@ ShellRoot {
 
         delegate: Component {
             PanelWindow {
+                id: barWin
                 required property var modelData
 
                 screen: modelData
@@ -131,24 +166,85 @@ ShellRoot {
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "quickshell-bar"
 
+                // Widget components by key, instantiated by the Repeaters
+                // below in ShellPrefs order (leftOrder/rightOrder), so the
+                // settings panel can reorder and toggle them live. Loader
+                // visibility is gated only by the show* pref (never by
+                // item.visible): keepVisible:false pills would deadlock
+                // behind an invisible Loader because Qt defers bindings in
+                // invisible subtrees; width/height are gated instead.
+                Component { id: quickComp; QuickModule {} }
+                Component { id: updatesComp; UpdatesModule {} }
+                Component { id: mediaComp; MprisModule {} }
+                Component { id: trayComp; TrayModule {} }
+                Component { id: countdownComp; CountdownModule {} }
+                Component { id: weatherComp; WeatherModule {} }
+                Component { id: batteryComp; BatteryModule {} }
+                Component { id: diskComp; DiskModule {} }
+                Component { id: bluetoothComp; BluetoothModule {} }
+                Component { id: audioComp; AudioModule {} }
+                Component { id: networkComp; NetworkModule {} }
+                Component { id: bellComp; BellModule {} }
+                Component { id: clockComp; ClockModule {} }
+
+                readonly property var moduleComponents: ({
+                    "quick": quickComp, "updates": updatesComp,
+                    "media": mediaComp, "tray": trayComp,
+                    "countdown": countdownComp, "weather": weatherComp,
+                    "battery": batteryComp, "disk": diskComp,
+                    "bluetooth": bluetoothComp, "audio": audioComp,
+                    "network": networkComp, "bell": bellComp,
+                    "clock": clockComp
+                })
+
+                function prefOn(key) {
+                    switch (key) {
+                    case "quick": return ShellPrefs.showQuick;
+                    case "updates": return ShellPrefs.showUpdates;
+                    case "media": return ShellPrefs.showMedia;
+                    case "tray": return ShellPrefs.showTray;
+                    case "countdown": return ShellPrefs.showCountdown;
+                    case "weather": return ShellPrefs.showWeather;
+                    case "battery": return ShellPrefs.showBattery;
+                    case "disk": return ShellPrefs.showDisk;
+                    case "bluetooth": return ShellPrefs.showBluetooth;
+                    case "audio": return ShellPrefs.showAudio;
+                    case "network": return ShellPrefs.showNetwork;
+                    case "bell": return ShellPrefs.showBell;
+                    case "clock": return ShellPrefs.showClock;
+                    default: return true;
+                    }
+                }
+
                 Row {
                     id: leftGroup
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.leftMargin: 8
-                    spacing: 10
+                    spacing: ShellPrefs.barSpacing
 
-                    UpdatesModule {}
-                    // Control centre (CachyOS-marked) sits directly before
-                    // MPRIS on the left.
-                    QuickModule {}
-                    MprisModule {}
+                    Repeater {
+                        model: ShellPrefs.leftOrder
+                        delegate: Item {
+                            required property string modelData
+
+                            implicitWidth: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitWidth : 0
+                            implicitHeight: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitHeight : 0
+                            visible: barWin.prefOn(modelData)
+
+                            Loader {
+                                id: slotLoader
+                                anchors.fill: parent
+                                sourceComponent: barWin.moduleComponents[modelData]
+                            }
+                        }
+                    }
                 }
 
                 Row {
                     id: centerGroup
                     anchors.centerIn: parent
-                    spacing: 10
+                    spacing: ShellPrefs.barSpacing
 
                     Workspaces {}
                 }
@@ -158,16 +254,24 @@ ShellRoot {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.rightMargin: 8
-                    spacing: 10
+                    spacing: ShellPrefs.barSpacing
 
-                    TrayModule {}
-                    CountdownModule {}
-                    WeatherModule {}
-                    BluetoothModule {}
-                    AudioModule {}
-                    NetworkModule {}
-                    BellModule {}
-                    ClockModule {}
+                    Repeater {
+                        model: ShellPrefs.rightOrder
+                        delegate: Item {
+                            required property string modelData
+
+                            implicitWidth: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitWidth : 0
+                            implicitHeight: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitHeight : 0
+                            visible: barWin.prefOn(modelData)
+
+                            Loader {
+                                id: slotLoader
+                                anchors.fill: parent
+                                sourceComponent: barWin.moduleComponents[modelData]
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -195,6 +299,20 @@ ShellRoot {
         model: Quickshell.screens
         delegate: Component {
             WallpaperPicker { modelData: modelData }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: Component {
+            Launcher { modelData: modelData }
+        }
+    }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: Component {
+            PrefsPanel { modelData: modelData }
         }
     }
 

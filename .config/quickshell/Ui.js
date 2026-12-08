@@ -501,3 +501,402 @@ function batteryIcon(percent, charging) {
   if (percent >= 10) return "󰁺";
   return "󰂎";
 }
+
+/* ------------------------------------------------------------------------- *
+ * Launcher calculator — a small recursive-descent evaluator
+ *
+ * Supports + - * / % ^, parentheses, unary signs, the constants pi/e/tau and
+ * a handful of single-argument functions (sqrt, sin, log, …). It is not eval():
+ * only the grammar below is accepted, so a stray app name never executes.
+ * ------------------------------------------------------------------------- */
+
+var mathFunctions = {
+  sqrt: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs,
+  sin: Math.sin, cos: Math.cos, tan: Math.tan,
+  asin: Math.asin, acos: Math.acos, atan: Math.atan,
+  log: Math.log10, ln: Math.log, exp: Math.exp,
+  round: Math.round, floor: Math.floor, ceil: Math.ceil,
+  sign: Math.sign
+};
+
+var mathConstants = { pi: Math.PI, e: Math.E, tau: Math.PI * 2 };
+
+function normalizeMathExpression(text) {
+  return String(text)
+    .replace(/[×·]/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/[−–—]/g, "-")
+    .replace(/(\d),(\d)/g, "$1.$2")
+    .replace(/\s+/g, "");
+}
+
+function looksLikeMath(src) {
+  if (!src) return false;
+  // A bare date is a date, not subtraction.
+  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(src)) return false;
+  if (/^(pi|e|tau)$/.test(src)) return true;
+  if (/^[a-z]+\(/.test(src)) return true;
+  // Implicit multiplication with a constant or function: 2pi, 2sqrt(9).
+  if (/^[0-9.]+(pi|e|tau)(?![a-z])/.test(src)) return true;
+  if (/^[0-9.]+[a-z]+\(/.test(src)) return true;
+  if (/^(pi|e|tau)(?![a-z])/.test(src) && /[+\-*/^%()]/.test(src)) return true;
+  if (!/^[0-9.(+\-]/.test(src)) return false;
+  return /[+\-*/^%()]/.test(src);
+}
+
+function tokenizeMath(src) {
+  var tokens = [];
+  var i = 0;
+  while (i < src.length) {
+    var ch = src.charAt(i);
+    if ((ch >= "0" && ch <= "9") || ch === ".") {
+      var start = i;
+      var dots = 0;
+      while (i < src.length) {
+        var c = src.charAt(i);
+        if (c === ".") {
+          dots++;
+          i++;
+        } else if (c >= "0" && c <= "9") {
+          i++;
+        } else {
+          break;
+        }
+      }
+      if (dots > 1) throw new Error("bad number");
+      var num = src.slice(start, i);
+      if (num === ".") throw new Error("bad number");
+      tokens.push({ type: "num", value: parseFloat(num) });
+      continue;
+    }
+    if ((ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z") || ch === "_") {
+      var wordStart = i;
+      while (i < src.length) {
+        var wc = src.charAt(i);
+        if ((wc >= "a" && wc <= "z") || (wc >= "A" && wc <= "Z") ||
+            (wc >= "0" && wc <= "9") || wc === "_") {
+          i++;
+        } else {
+          break;
+        }
+      }
+      tokens.push({ type: "id", value: src.slice(wordStart, i).toLowerCase() });
+      continue;
+    }
+    if ("+-*/^%(),".indexOf(ch) >= 0) {
+      tokens.push({ type: ch });
+      i++;
+      continue;
+    }
+    throw new Error("unexpected character");
+  }
+
+  // Implicit multiplication: 2pi, 2(3+4), (1+2)(3+4).
+  var out = [];
+  for (var j = 0; j < tokens.length; j++) {
+    var prev = out.length > 0 ? out[out.length - 1] : null;
+    var cur = tokens[j];
+    if (prev && (prev.type === "num" || prev.type === ")") &&
+        (cur.type === "num" || cur.type === "id" || cur.type === "(")) {
+      out.push({ type: "*" });
+    }
+    out.push(cur);
+  }
+  return out;
+}
+
+function parseMathTokens(tokens) {
+  var pos = 0;
+
+  function peek() { return tokens[pos]; }
+  function eat(type) {
+    var token = tokens[pos];
+    if (!token || token.type !== type) throw new Error("expected " + type);
+    pos++;
+    return token;
+  }
+
+  function parseExpression() {
+    var value = parseTerm();
+    while (peek() && (peek().type === "+" || peek().type === "-")) {
+      var op = tokens[pos++].type;
+      var rhs = parseTerm();
+      value = op === "+" ? value + rhs : value - rhs;
+    }
+    return value;
+  }
+
+  function parseTerm() {
+    var value = parseUnary();
+    while (peek() && (peek().type === "*" || peek().type === "/" ||
+                      peek().type === "%")) {
+      // `15%` is a percentage, `15%4` is a remainder. Treat % as modulo only
+      // when something that can start an operand follows it.
+      if (peek().type === "%") {
+        var next = tokens[pos + 1];
+        if (!next || (next.type !== "num" && next.type !== "id" &&
+                      next.type !== "(")) {
+          pos++;
+          value /= 100;
+          continue;
+        }
+      }
+      var op = tokens[pos++].type;
+      var rhs = parseUnary();
+      if (op === "*") value *= rhs;
+      else if (op === "/") value /= rhs;
+      else value %= rhs;
+    }
+    return value;
+  }
+
+  function parseUnary() {
+    if (peek() && (peek().type === "+" || peek().type === "-")) {
+      var op = tokens[pos++].type;
+      var value = parseUnary();
+      return op === "-" ? -value : value;
+    }
+    return parsePower();
+  }
+
+  function parsePower() {
+    var base = parsePrimary();
+    if (peek() && peek().type === "^") {
+      pos++;
+      return Math.pow(base, parseUnary());
+    }
+    return base;
+  }
+
+  function parsePrimary() {
+    var token = peek();
+    if (!token) throw new Error("unexpected end");
+    if (token.type === "num") {
+      pos++;
+      return token.value;
+    }
+    if (token.type === "(") {
+      pos++;
+      var value = parseExpression();
+      eat(")");
+      return value;
+    }
+    if (token.type === "id") {
+      pos++;
+      var name = token.value;
+      if (mathConstants.hasOwnProperty(name)) return mathConstants[name];
+      if (mathFunctions.hasOwnProperty(name)) {
+        eat("(");
+        var arg = parseExpression();
+        eat(")");
+        return mathFunctions[name](arg);
+      }
+      throw new Error("unknown name");
+    }
+    throw new Error("unexpected token");
+  }
+
+  var result = parseExpression();
+  if (pos !== tokens.length) throw new Error("trailing tokens");
+  return result;
+}
+
+function formatMathNumber(value) {
+  var abs = Math.abs(value);
+  if (abs !== 0 && (abs >= 1e12 || abs < 1e-6)) {
+    return value.toExponential(6).replace(/\.?0+e/, "e");
+  }
+  return String(parseFloat(value.toPrecision(12)));
+}
+
+function evaluateExpression(text) {
+  var raw = String(text || "").trim();
+  if (raw === "") return null;
+
+  var explicit = false;
+  if (raw.charAt(0) === "=") {
+    explicit = true;
+    raw = raw.slice(1).trim();
+  } else if (/^calc\b/i.test(raw)) {
+    explicit = true;
+    raw = raw.replace(/^calc\b/i, "").trim();
+  }
+
+  if (raw === "") {
+    return explicit ? { ok: false, explicit: true, error: "Type an expression" } : null;
+  }
+
+  var src = normalizeMathExpression(raw);
+  if (!explicit && !looksLikeMath(src)) return null;
+
+  try {
+    var tokens = tokenizeMath(src);
+    if (tokens.length === 0) throw new Error("empty");
+    var value = parseMathTokens(tokens);
+    if (typeof value !== "number" || !isFinite(value)) throw new Error("not finite");
+    return {
+      ok: true,
+      explicit: explicit,
+      value: value,
+      text: formatMathNumber(value),
+      expression: raw
+    };
+  } catch (e) {
+    return explicit ? { ok: false, explicit: true, error: "Invalid expression" } : null;
+  }
+}
+
+/* ------------------------------------------------------------------------- *
+ * Launcher extensions — web prefixes, modes, emoji and generic scoring
+ * ------------------------------------------------------------------------- */
+
+var launcherWebProviders = [
+  { prefixes: ["g", "google"], label: "Google", base: "https://www.google.com/search?q=" },
+  { prefixes: ["gh", "github"], label: "GitHub", base: "https://github.com/search?q=" },
+  { prefixes: ["yt", "youtube"], label: "YouTube", base: "https://www.youtube.com/results?search_query=" },
+  { prefixes: ["wiki", "wikipedia"], label: "Wikipedia", base: "https://en.wikipedia.org/wiki/Special:Search?search=" },
+  { prefixes: ["maps", "map"], label: "OpenStreetMap", base: "https://www.openstreetmap.org/search?query=" },
+  { prefixes: ["ddg", "duckduckgo"], label: "DuckDuckGo", base: "https://duckduckgo.com/?q=" }
+];
+
+function parseLauncherWebQuery(text) {
+  var q = String(text || "").trim();
+  var space = q.indexOf(" ");
+  if (space < 0) return null;
+  var prefix = q.slice(0, space).toLowerCase();
+  var term = q.slice(space + 1).trim();
+  if (!term) return null;
+  for (var i = 0; i < launcherWebProviders.length; i++) {
+    var provider = launcherWebProviders[i];
+    if (provider.prefixes.indexOf(prefix) >= 0) {
+      return {
+        label: provider.label,
+        term: term,
+        url: provider.base + encodeURIComponent(term)
+      };
+    }
+  }
+  return null;
+}
+
+function launcherWebSearchUrl(term) {
+  return "https://www.google.com/search?q=" + encodeURIComponent(String(term || "").trim());
+}
+
+function launcherDomainUrl(text) {
+  var q = String(text || "").trim();
+  if (!q || /\s/.test(q)) return "";
+  if (q.indexOf("http://") === 0 || q.indexOf("https://") === 0) return q;
+  var domain = /^(localhost|[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)(:\d+)?(?:\/\S*)?$/i;
+  if (!domain.test(q)) return "";
+  var host = q.split("/")[0].split(":")[0];
+  var labels = host.split(".");
+  if (host !== "localhost" && labels[labels.length - 1].length < 2) return "";
+  return "https://" + q;
+}
+
+// Extension modes keep the ordinary app search untouched while giving the
+// slower/file-backed sources a predictable invocation.
+function parseLauncherMode(text) {
+  var q = String(text || "").trim();
+  var lower = q.toLowerCase();
+  if (lower === "clip" || lower === "clipboard") return { mode: "clipboard", term: "" };
+  if (lower.indexOf("clipboard ") === 0) return { mode: "clipboard", term: q.slice(10).trim() };
+  if (lower.indexOf("clip ") === 0) return { mode: "clipboard", term: q.slice(5).trim() };
+  if (q.indexOf("~/") === 0 && q.length > 2) return { mode: "file", term: q.slice(2) };
+  if (lower.indexOf("f ") === 0) return { mode: "file", term: q.slice(2).trim() };
+  return { mode: "normal", term: q };
+}
+
+// Shared title/alias scoring for windows, commands and emoji. Higher is
+// better and -1 means at least one query token matched nothing.
+function scoreLauncherText(title, fields, query) {
+  var q = String(query || "").trim().toLowerCase();
+  if (!q) return 0;
+  var t = String(title || "").toLowerCase();
+  var all = (t + " " + String(fields || "")).toLowerCase();
+  var tokens = q.split(/\s+/);
+  for (var i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "" && all.indexOf(tokens[i]) < 0) return -1;
+  }
+  if (t === q) return 1000;
+  if (t.indexOf(q) === 0) return 850 - Math.min(50, t.length);
+  var idx = t.indexOf(q);
+  if (idx >= 0) return 650 - Math.min(100, idx);
+  if (all.indexOf(q) >= 0) return 500;
+  return 300;
+}
+
+var launcherEmojis = [
+  { glyph: "🚀", name: "Rocket", keywords: "rocket ship launch space" },
+  { glyph: "🔥", name: "Fire", keywords: "fire flame hot lit" },
+  { glyph: "⭐", name: "Star", keywords: "star favorite favourite" },
+  { glyph: "❤️", name: "Heart", keywords: "heart love like" },
+  { glyph: "😀", name: "Smile", keywords: "smile happy face joy grin" },
+  { glyph: "😂", name: "Joy", keywords: "joy laugh tears lol crying" },
+  { glyph: "👍", name: "Thumbs up", keywords: "thumbs up yes ok agree good" },
+  { glyph: "👎", name: "Thumbs down", keywords: "thumbs down no bad disagree" },
+  { glyph: "🎉", name: "Party", keywords: "party celebration tada confetti" },
+  { glyph: "💡", name: "Light bulb", keywords: "light bulb idea bright lamp" },
+  { glyph: "✅", name: "Check", keywords: "check done ok yes tick correct" },
+  { glyph: "❌", name: "Cross", keywords: "cross error no close delete" },
+  { glyph: "⚠️", name: "Warning", keywords: "warning alert caution" },
+  { glyph: "🔒", name: "Lock", keywords: "lock locked secure private padlock" },
+  { glyph: "🔑", name: "Key", keywords: "key password access unlock" },
+  { glyph: "📌", name: "Pin", keywords: "pin pinned bookmark pushpin" },
+  { glyph: "🔍", name: "Search", keywords: "search magnify find zoom" },
+  { glyph: "📅", name: "Calendar", keywords: "calendar date schedule event" },
+  { glyph: "⏰", name: "Alarm clock", keywords: "alarm clock time alert" },
+  { glyph: "💻", name: "Computer", keywords: "computer laptop code terminal device" },
+  { glyph: "🌙", name: "Moon", keywords: "moon night sleep dark crescent" },
+  { glyph: "☀️", name: "Sun", keywords: "sun sunny weather light bright" },
+  { glyph: "🌧️", name: "Rain", keywords: "rain weather cloudy storm" },
+  { glyph: "🎵", name: "Music", keywords: "music note song audio melody" },
+  { glyph: "📷", name: "Camera", keywords: "camera photo picture snapshot" },
+  { glyph: "📁", name: "Folder", keywords: "folder file directory open" },
+  { glyph: "📄", name: "Document", keywords: "document file page paper" },
+  { glyph: "🔗", name: "Link", keywords: "link chain url connection" },
+  { glyph: "✓", name: "Check mark", keywords: "check mark tick symbol" },
+  { glyph: "★", name: "Star symbol", keywords: "star symbol favourite" },
+  { glyph: "→", name: "Arrow", keywords: "arrow right direction symbol" },
+  { glyph: "♥", name: "Heart symbol", keywords: "heart symbol love" },
+  { glyph: "⚡", name: "Lightning", keywords: "lightning bolt energy fast" },
+  { glyph: "⌘", name: "Command", keywords: "command symbol meta key" }
+];
+
+function launcherEmojiMatches(query) {
+  var q = String(query || "").trim().toLowerCase();
+  if (!q) return [];
+  var out = [];
+  for (var i = 0; i < launcherEmojis.length && out.length < 6; i++) {
+    var item = launcherEmojis[i];
+    var score = scoreLauncherText(item.name, item.glyph + " " + item.keywords, q);
+    if (score < 0) continue;
+    // Symbols are useful at the bottom of the list; do not let a two-letter
+    // prefix beat a real application whose name starts the same way.
+    var capped = (q === item.glyph.toLowerCase() || q === item.name.toLowerCase())
+      ? 700 : Math.min(score, 420);
+    out.push({
+      glyph: item.glyph,
+      name: item.name,
+      keywords: item.keywords,
+      valueText: item.glyph,
+      score: capped
+    });
+  }
+  out.sort(function(a, b) { return b.score - a.score; });
+  return out;
+}
+
+function launcherFileIcon(path) {
+  var lower = String(path || "").toLowerCase();
+  var dot = lower.lastIndexOf(".");
+  var ext = dot >= 0 ? lower.slice(dot + 1) : "";
+  if (["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico", "avif"].indexOf(ext) >= 0)
+    return "image-x-generic";
+  if (ext === "pdf") return "application-pdf";
+  if (["mp3", "wav", "flac", "ogg", "opus", "m4a"].indexOf(ext) >= 0) return "audio-x-generic";
+  if (["mp4", "mkv", "webm", "avi", "mov"].indexOf(ext) >= 0) return "video-x-generic";
+  if (["zip", "tar", "gz", "xz", "bz2", "7z", "rar"].indexOf(ext) >= 0) return "package-x-generic";
+  return "text-x-generic";
+}

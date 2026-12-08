@@ -26,7 +26,12 @@ Surface {
     // business (it owns the source of truth and the settle animation).
     signal clicked()
 
-    implicitHeight: 64
+    // Height follows the content instead of a fixed 64px: the glyph row +
+    // title + detail need more than 64px, so the detail text used to spill
+    // past the tile's bottom edge. clip guarantees nothing can ever render
+    // outside the rounded tile.
+    implicitHeight: body.implicitHeight + 20
+    clip: true
     radius: 14
     hovered: area.containsMouse && root.interactive
     emphasized: root.checked
@@ -38,11 +43,10 @@ Surface {
     opacity: root.interactive ? 1 : 0.55
 
     Column {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 12
-        spacing: 2
+        id: body
+        anchors.fill: parent
+        anchors.margins: 10
+        spacing: 1
 
         Row {
             width: parent.width
@@ -50,7 +54,7 @@ Surface {
 
             Text {
                 text: root.glyph
-                color: root.urgent ? Theme.base08 : (root.checked ? Theme.glassText : Theme.glassTextDim)
+                color: root.urgent ? Theme.m3Error : (root.checked ? Theme.glassText : Theme.glassTextDim)
                 font.family: Theme.fontMono
                 font.pixelSize: 17
                 anchors.verticalCenter: parent.verticalCenter

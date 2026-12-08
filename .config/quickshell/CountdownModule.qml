@@ -3,19 +3,23 @@ import Quickshell
 import "Ui.js" as Ui
 
 /*
- * Port of modules/countdown/countdown.go, configured exactly like waybar's
- * custom/countdown: target 2027-05-04 09:00, label Matura, format {total-d}d.
+ * Port of modules/countdown/countdown.go. Target, icon, title and format
+ * come from ShellPrefs (editable in the shell settings panel); the defaults
+ * match the old waybar custom/countdown: 2027-05-04 09:00, Matura, {total-d}d.
  */
 Pill {
     id: root
 
-    property string targetText: "2027-05-04 09:00"
-    property string targetLabel: "Matura"
-    property string formatString: "{total-d}d"
+    property string targetText: ShellPrefs.countdownTarget
+    property string targetLabel: ShellPrefs.countdownTitle
+    property string formatString: ShellPrefs.countdownFormat
     property var target: null
     property var span: Ui.splitDuration(0)
 
-    label: "󱆀  " + Ui.applyFormat(Ui.resolveFormat(root.formatString), root.span)
+    label: (ShellPrefs.countdownIcon !== "" ? ShellPrefs.countdownIcon + "  " : "")
+        + ((ShellPrefs.showCountdownTitle && root.targetLabel !== "")
+            ? root.targetLabel + "  " : "")
+        + Ui.applyFormat(Ui.resolveFormat(root.formatString), root.span)
     tooltip: root.target
         ? Ui.countdownTooltip(root.span, root.target, root.targetLabel)
         : "Countdown: invalid target"

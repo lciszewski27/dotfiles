@@ -58,6 +58,10 @@ Singleton {
         loader.running = true;
     }
 
+    // Populate the list at shell start so the picker already knows its strip
+    // width (and current index) on the very first open.
+    Component.onCompleted: root.refresh()
+
     // After a light/dark switch, theme-chnage.sh has already applied the scheme
     // wallpaper with matugen. Mirror it into the panel background without a
     // second matugen run (the script owns theming) and persist it.

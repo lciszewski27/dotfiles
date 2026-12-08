@@ -35,10 +35,10 @@ Surface {
 
     width: parent ? parent.width : 370
     radius: 16
-    raised: true
-    tintOpacity: 0.90
+    raised: false
+    tintOpacity: 0.62
     borderWidth: root.critical ? 2 : 1
-    borderColor: root.critical ? Theme.base08 : Theme.glassBorder
+    borderColor: root.critical ? Theme.m3Error : Theme.glassBorder
     borderAlpha: root.critical ? 1 : 0.6
 
     implicitHeight: toastCol.implicitHeight + (root.showReply ? replyRow.implicitHeight + 8 : 0) + 26
@@ -52,7 +52,7 @@ Surface {
         anchors.bottomMargin: 12
         width: 3
         radius: 2
-        color: root.critical ? Theme.base08
+        color: root.critical ? Theme.m3Error
             : root.n.urgency === NotificationUrgency.Low ? Theme.glassTextDim : Theme.accent
     }
 
@@ -103,7 +103,7 @@ Surface {
                 text: root.n.urgency === NotificationUrgency.Critical ? "urgent"
                     : root.n.urgency === NotificationUrgency.Low ? "quiet" : ""
                 visible: text !== ""
-                color: root.critical ? Theme.base08 : Theme.glassTextDim
+                color: root.critical ? Theme.m3Error : Theme.glassTextDim
                 font.family: Theme.fontUi
                 font.pixelSize: 10
                 font.weight: Font.Bold
@@ -136,7 +136,7 @@ Surface {
             width: parent.width
             text: root.n.summary || ""
             visible: text !== ""
-            color: root.critical ? Theme.base08 : Theme.glassText
+            color: root.critical ? Theme.m3Error : Theme.glassText
             font.family: Theme.fontUi
             font.pixelSize: 13
             font.weight: Font.Bold
@@ -325,7 +325,7 @@ Surface {
             width: parent.width
             height: parent.height
             radius: 1
-            color: root.critical ? Theme.base08 : Theme.accent
+            color: root.critical ? Theme.m3Error : Theme.accent
         }
 
         NumberAnimation {

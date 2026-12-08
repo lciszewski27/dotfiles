@@ -118,7 +118,7 @@ PanelWindow {
                 width: parent.width
                 text: win.flow ? (win.flow.supplementaryMessage || "") : ""
                 visible: text !== "" && win.flow && win.flow.supplementaryIsError
-                color: Theme.base08
+                color: Theme.m3Error
                 font.family: Theme.fontUi
                 font.pixelSize: 12
                 font.weight: Font.DemiBold

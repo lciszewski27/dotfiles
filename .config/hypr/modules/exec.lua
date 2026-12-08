@@ -1,7 +1,9 @@
 hl.on("hyprland.start", function()
   -- One process per exec: compound `&` chains are not a shell here and
   -- a failing entry (e.g. missing swaync) must not kill the rest.
-  hl.exec_cmd("vicinae server")
+  -- Vicinae is replaced by the Quickshell launcher (SUPER+SPACE). Keep the
+  -- binary installed for ad-hoc use, but do not start its server on login.
+  -- hl.exec_cmd("vicinae server")
   hl.exec_cmd("QS_ICON_THEME=Papirus-Dark quickshell")
   -- No wallpaper daemon: Quickshell paints the background itself
   -- (WallpaperLayer, restored from ~/.config/quickshell/wallpaper.conf).
@@ -11,5 +13,5 @@ hl.on("hyprland.start", function()
   -- hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
   -- NOTE: removed `__NV_DISABLE_EXPLICIT_SYNC=1 rquickshare` from autostart:
   -- explicit-sync is supported on this driver (see `hyprctl systeminfo`) and
-  -- disabling it causes flicker; launch rquickshare on demand via Vicinae.
+  -- disabling it causes flicker; launch rquickshare on demand via the launcher.
 end)
