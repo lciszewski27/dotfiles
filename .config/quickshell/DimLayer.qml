@@ -31,6 +31,11 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     focusable: false
     visible: IdleState.dimmed
+    // Input-transparent for real: an empty input mask means the compositor
+    // delivers clicks to the window below. (The header promised a refusing
+    // filler MouseArea, but none existed — and a MouseArea inside this
+    // surface would still swallow the click at the compositor level.)
+    mask: Region {}
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-dim"

@@ -13,7 +13,9 @@ import Quickshell.Services.Mpris
  * click on the pill can never target different players.
  *
  * Selection rule: prefer a player that is actually playing; otherwise the
- * most recently active player that has a title.
+ * first player that has a title. Transport calls are gated on the player's
+ * can* capabilities so media keys never spam D-Bus errors for a player
+ * that cannot perform the action.
  */
 Singleton {
     id: root
@@ -32,16 +34,16 @@ Singleton {
 
     function togglePlaying() {
         var p = root.activePlayer();
-        if (p) p.togglePlaying();
+        if (p && p.canTogglePlaying) p.togglePlaying();
     }
 
     function next() {
         var p = root.activePlayer();
-        if (p) p.next();
+        if (p && p.canGoNext) p.next();
     }
 
     function previous() {
         var p = root.activePlayer();
-        if (p) p.previous();
+        if (p && p.canGoPrevious) p.previous();
     }
 }

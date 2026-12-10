@@ -53,7 +53,8 @@ Singleton {
         if (!root.mediaOsd) return;
         root.mediaTitle = title;
         root.mediaArtist = artist;
-        root.mediaPlaying = playing;
+        // Accept a bool, but never a non-empty string like "Paused" (truthy).
+        root.mediaPlaying = playing === true || playing === "Playing";
         root.mediaActive = true;
         mediaHideTimer.restart();
     }

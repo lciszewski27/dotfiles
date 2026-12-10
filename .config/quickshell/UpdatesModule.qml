@@ -92,6 +92,27 @@ Pill {
         pacmanProcess.running = true;
         aurProcess.running = true;
         flatpakProcess.running = true;
+        fetchWatchdog.restart();
+    }
+
+    // Completion used to be counted only in StdioCollector.onStreamFinished:
+    // a hung command (yay on a package lock, flatpak offline) never emits
+    // it, `pending` never reaches 0, and `fetching` wedges true for the
+    // life of the process — refresh() then silently no-ops forever. The
+    // watchdog kills stragglers and collects them empty (collect()'s
+    // pXdone guards make late stream-finished deliveries harmless).
+    Timer {
+        id: fetchWatchdog
+        interval: 45000
+        onTriggered: {
+            if (!root.fetching) return;
+            pacmanProcess.running = false;
+            aurProcess.running = false;
+            flatpakProcess.running = false;
+            root.collect(0, "");
+            root.collect(1, "");
+            root.collect(2, "");
+        }
     }
 
     Process {

@@ -100,13 +100,16 @@ Singleton {
 
     // Keep known keys in saved order, drop unknowns/duplicates, append any
     // missing widgets (e.g. newly added ones) at the end of their group.
+    // Keys are validated against *this group's* fallback set, not the
+    // global widgetKeys: a key saved in the wrong group must be dropped
+    // there, or the same module ends up instantiated in both bar groups.
     function sanitizeOrder(input, fallback) {
         var out = [];
         var seen = {};
         if (input instanceof Array) {
             for (var i = 0; i < input.length; i++) {
                 var key = String(input[i]);
-                if (root.widgetKeys.indexOf(key) >= 0 && !seen[key]) {
+                if (fallback.indexOf(key) >= 0 && !seen[key]) {
                     seen[key] = true;
                     out.push(key);
                 }
@@ -159,6 +162,13 @@ Singleton {
     }
 
     function writeSettings() {
+        // Reassigning command on a running Process is a no-op in
+        // Quickshell and running=true does not restart it; retry via the
+        // debounce timer once the previous write has finished.
+        if (saver.running) {
+            saveTimer.restart();
+            return;
+        }
         var data = {
             showQuick: root.showQuick,
             showUpdates: root.showUpdates,
@@ -184,9 +194,12 @@ Singleton {
             countdownFormat: root.countdownFormat,
             showCountdownTitle: root.showCountdownTitle
         };
+        // Write-then-rename: a bare `>` would truncate settings.json before
+        // writing, so a crash/kill mid-write silently resets every pref.
         saver.command = ["sh", "-c",
             "printf '%s' '" + JSON.stringify(data).replace(/'/g, "'\\''")
-            + "' > '" + root.file + "'"];
+            + "' > '" + root.file + ".tmp' && mv '" + root.file + ".tmp' '"
+            + root.file + "'"];
         saver.running = true;
     }
 

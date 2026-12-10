@@ -29,8 +29,15 @@ Singleton {
 
     onLockedChanged: if (!root.locked) root.secure = false
 
+    // Consecutive PAM errors without a prompt ever appearing; capped so a
+    // persistently broken PAM config retries a few times, then stops
+    // instead of spin-restarting forever behind the lockscreen.
+    property int pamErrorRetries: 0
+
     property PamContext pam: PamContext {
         config: "login"
+
+        onResponseRequiredChanged: if (root.pam.responseRequired) root.pamErrorRetries = 0
 
         onCompleted: function(result) {
             if (result === PamResult.Success) {
@@ -46,11 +53,33 @@ Singleton {
 
         onError: function(err) {
             root.failMessage = "Authentication error: " + PamError.toString(err);
+            // Without a restart the prompt stays dead (`responseRequired`
+            // never comes back, LockContent disables the field) and the
+            // user is locked out until the shell is killed from a TTY.
+            // Retry a few times; a still-broken PAM stops here instead of
+            // looping forever.
+            if (root.locked && root.pamErrorRetries < 3) {
+                root.pamErrorRetries++;
+                pamRetry.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: pamRetry
+        interval: 500
+        onTriggered: {
+            if (!root.locked || root.pam.responseRequired) return;
+            root.pam.active = false;
+            root.pam.active = true;
+            if (!root.pam.start())
+                root.failMessage = "Could not start authentication";
         }
     }
 
     function lock() {
         if (root.locked) return;
+        root.pamErrorRetries = 0;
         root.failMessage = "";
         root.locked = true;
         root.pam.active = true;

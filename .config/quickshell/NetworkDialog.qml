@@ -92,7 +92,7 @@ DialogWindow {
         dlg.errorText = "";
         dlg.pendingNetwork = null;
         dlg.psk = "";
-        if (dlg.show && dlg.wifiDevice) dlg.wifiDevice.scannerEnabled = true;
+        if (dlg.wifiDevice) dlg.wifiDevice.scannerEnabled = dlg.show;
     }
 
     // ── Wi-Fi toggle ──────────────────────────────────────────────
@@ -275,6 +275,17 @@ DialogWindow {
                     }
                 }
 
+                // dlg.psk is reset by submit/cancel/join/onShowChanged, but
+                // that never cleared this field's own text — reopening the
+                // row showed the placeholder over leftover dots and typing
+                // appended to the old password. Mirror dlg.psk → field.
+                Connections {
+                    target: dlg
+                    function onPskChanged() {
+                        if (pskInput.text !== dlg.psk) pskInput.text = dlg.psk;
+                    }
+                }
+
                 Column {
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -402,6 +413,7 @@ DialogWindow {
                             border.width: 1
 
                             TextInput {
+                                id: pskInput
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10

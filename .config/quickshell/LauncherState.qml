@@ -35,6 +35,11 @@ import "Ui.js" as Ui
  *   `g …`, `gh …`, `yt …` …   search Google/GitHub/YouTube/… (Ui providers)
  * Plain text searches apps, open windows, system commands and symbols, and
  * falls back to a web-search row when nothing else matches.
+ *
+ * With an empty query the app list is ordered by launch frecency (persisted
+ * in ~/.local/state/quickshell/launcher/launch-stats.json): most launches
+ * first, then most recent, then name. Apps never launched from here keep
+ * alphabetical order at the bottom.
  */
 Singleton {
     id: root
@@ -54,6 +59,17 @@ Singleton {
     readonly property string clipboardScript: Quickshell.env("HOME")
         + "/.config/quickshell/clipboard-history.py"
     property var clipboardEntries: []
+
+    // Frecency: how often each app was launched from here, persisted as
+    // { "<entry.id>": { count, last } } (epoch ms). With an empty query the
+    // app list is sorted by it (most launches first, then most recent);
+    // with a query it only breaks ties / adds a small capped bonus, so a
+    // frequent app never outranks a much better textual match.
+    readonly property string launchStatsFile: Quickshell.env("HOME")
+        + "/.local/state/quickshell/launcher/launch-stats.json"
+    property var launchStats: ({})
+    property bool launchStatsReady: false
+    property bool launchStatsDirty: false
 
     property var fileRows: []
     property string fileForQuery: ""
@@ -102,6 +118,8 @@ Singleton {
             Quickshell.execDetached(["wl-copy", item.valueText || ""]);
             root.close();
         } else if (item.kind === "app") {
+            root.recordLaunch(item.entryId
+                || (item.entry ? item.entry.id : "") || "");
             root.close();
             if (item.focusAddress) {
                 root.focusWindow(item.focusAddress);
@@ -168,7 +186,12 @@ Singleton {
         var mode = Ui.parseLauncherMode(q);
 
         if (mode.mode === "file") {
-            if (root.fileForQuery === q) {
+            if (mode.term === "") {
+                // `f ` with nothing after it: runFileSearch() would return
+                // without applying rows and leave "Searching…" up forever.
+                out.push({ kind: "message", title: "Type to search files",
+                           subtitle: "Searches $HOME with fd", icon: "folder" });
+            } else if (root.fileForQuery === q) {
                 out = root.fileRows.slice(0);
                 if (out.length === 0) {
                     out.push({ kind: "message", title: "No files found",
@@ -236,15 +259,19 @@ Singleton {
                 var subtitle = focusAddress
                     ? (baseSubtitle !== "" ? baseSubtitle + " · already open" : "Already open")
                     : baseSubtitle;
+                var stats = root.launchStats[entry.id] || null;
                 scored.push({
                     score: score,
                     order: 0,
+                    launches: stats ? (stats.count || 0) : 0,
+                    last: stats ? (stats.last || 0) : 0,
                     item: {
                         kind: "app",
                         title: entry.name || entry.id || "Application",
                         subtitle: subtitle,
                         icon: entry.icon || "",
                         entry: entry,
+                        entryId: entry.id || "",
                         focusAddress: focusAddress
                     }
                 });
@@ -312,6 +339,13 @@ Singleton {
             scored.sort(function(a, b) {
                 if (b.score !== a.score) return b.score - a.score;
                 if (a.order !== b.order) return a.order - b.order;
+                // Frecency tie-break: most launches, then most recent. With
+                // an empty query every app scores 1, so this is what puts
+                // the most frequently launched apps first on open.
+                if ((b.launches || 0) !== (a.launches || 0))
+                    return (b.launches || 0) - (a.launches || 0);
+                if ((b.last || 0) !== (a.last || 0))
+                    return (b.last || 0) - (a.last || 0);
                 var an = (a.item.title || "").toLowerCase();
                 var bn = (b.item.title || "").toLowerCase();
                 return an < bn ? -1 : (an > bn ? 1 : 0);
@@ -366,8 +400,106 @@ Singleton {
         else if (all.indexOf(query) >= 0) score = 400;
         else score = 200;
 
-        // Prefer shorter names when two entries match equally well.
-        return score - Math.min(50, name.length);
+        // Prefer shorter names when two entries match equally well, with a
+        // small frecency bonus (capped well below the gaps between match
+        // tiers: exact 1000 / prefix 800 / substring 600-) so frequency
+        // orders near-equal matches without beating a clearly better one.
+        var stats = root.launchStats[entry.id] || null;
+        var bonus = stats ? Math.min(100, (stats.count || 0) * 5) : 0;
+        return score - Math.min(50, name.length) + bonus;
+    }
+
+    /* ── Launch frecency ──────────────────────────────────────── */
+
+    function recordLaunch(entryId) {
+        if (!entryId) return;
+        var prev = root.launchStats[entryId] || null;
+        var next = {};
+        for (var k in root.launchStats) next[k] = root.launchStats[k];
+        next[entryId] = {
+            count: (prev ? (prev.count || 0) : 0) + 1,
+            last: Date.now()
+        };
+        root.launchStats = next;
+        root.launchStatsDirty = true;
+        statsSaveTimer.restart();
+    }
+
+    Timer {
+        id: statsSaveTimer
+        interval: 250
+        onTriggered: root.writeLaunchStats()
+    }
+
+    Process {
+        id: statsSaver
+    }
+
+    function writeLaunchStats() {
+        if (!root.launchStatsDirty) return;
+        // Changing the command of a running Process is a no-op in
+        // Quickshell; retry once it has finished instead of losing the save.
+        if (statsSaver.running) {
+            statsSaveTimer.restart();
+            return;
+        }
+        root.launchStatsDirty = false;
+
+        var data = root.launchStats;
+        var keys = Object.keys(data);
+        if (keys.length > 500) {
+            // Keep the file bounded: the 500 most recently launched apps.
+            keys.sort(function(a, b) {
+                return ((data[b] || {}).last || 0) - ((data[a] || {}).last || 0);
+            });
+            var capped = {};
+            for (var i = 0; i < 500; i++) capped[keys[i]] = data[keys[i]];
+            data = capped;
+            root.launchStats = capped;
+        }
+
+        var dir = root.launchStatsFile.slice(0,
+            root.launchStatsFile.lastIndexOf("/"));
+        statsSaver.command = ["sh", "-c",
+            "mkdir -p '" + dir + "' && printf '%s' '"
+            + JSON.stringify(data).replace(/'/g, "'\\''")
+            + "' > '" + root.launchStatsFile + ".tmp' && mv '"
+            + root.launchStatsFile + ".tmp' '" + root.launchStatsFile + "'"];
+        statsSaver.running = true;
+    }
+
+    Process {
+        id: statsLoader
+        command: ["cat", root.launchStatsFile]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseLaunchStats(text)
+        }
+    }
+
+    function loadLaunchStats() {
+        statsLoader.running = true;
+    }
+
+    function parseLaunchStats(text) {
+        var raw = String(text || "").trim();
+        if (raw !== "") {
+            try {
+                var data = JSON.parse(raw);
+                if (data && typeof data === "object") {
+                    // Merge under anything already recorded this session, so
+                    // a launch raced ahead of the load is not overwritten.
+                    var merged = {};
+                    for (var k in data) merged[k] = data[k];
+                    for (var cur in root.launchStats)
+                        merged[cur] = root.launchStats[cur];
+                    root.launchStats = merged;
+                }
+            } catch (e) {
+                console.warn("launcher: ignoring invalid launch-stats.json", e);
+            }
+        }
+        root.launchStatsReady = true;
+        if (root.open && root.query.trim() === "") root.refresh();
     }
 
     /* ── Open windows ─────────────────────────────────────────── */
@@ -649,6 +781,7 @@ Singleton {
     Component.onCompleted: {
         root.refresh();
         root.loadClipboard();
+        root.loadLaunchStats();
     }
 
     // DesktopEntries scans asynchronously; refresh when the model arrives.

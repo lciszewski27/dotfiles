@@ -16,7 +16,10 @@ Pill {
     property var target: null
     property var span: Ui.splitDuration(0)
 
-    label: (ShellPrefs.countdownIcon !== "" ? ShellPrefs.countdownIcon + "  " : "")
+    // No target (invalid date string): hide instead of showing a fake "0d"
+    // (the tooltip still names the problem, and PrefsPanel shows the value).
+    label: !root.target ? ""
+        : (ShellPrefs.countdownIcon !== "" ? ShellPrefs.countdownIcon + "  " : "")
         + ((ShellPrefs.showCountdownTitle && root.targetLabel !== "")
             ? root.targetLabel + "  " : "")
         + Ui.applyFormat(Ui.resolveFormat(root.formatString), root.span)

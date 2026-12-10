@@ -37,7 +37,12 @@ PanelWindow {
     property bool pendingFade: false
 
     onWantedChanged: {
-        if (win.wanted === "" || win.wanted === win.shown) return;
+        // `shown` only updates when a fade finishes, so while a fade to a
+        // different image is running, wanted===shown must NOT early-return:
+        // re-applying the shown image mid-fade would be ignored and the
+        // fade would complete to the wrong wallpaper.
+        if (win.wanted === ""
+            || (win.wanted === win.shown && !fade.running && !win.pendingFade)) return;
         fade.stop();
         back.opacity = 0;
         back.scale = 1.05;

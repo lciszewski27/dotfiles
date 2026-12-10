@@ -56,7 +56,9 @@ Singleton {
     // whole chain at once.
     IdleMonitor {
         id: idle
-        enabled: root.enabled
+        // fullscreenBusy was computed but never consulted, so a fullscreen
+        // video still dimmed/locked on schedule.
+        enabled: root.enabled && !root.fullscreenBusy
         timeout: root.dimMinutes * 60
         respectInhibitors: true
 
@@ -88,17 +90,23 @@ Singleton {
 
     function powerOff() {
         root.stage = 3;
-        Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.dpms({ action = \"off\" })"]);
+        // Same Lua-dispatcher split as Workspaces/Overview: the hl.dsp form
+        // is a syntax error on a non-Lua Hyprland config.
+        if (Hyprland.usingLua) {
+            Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.dpms({ action = \"off\" })"]);
+        } else {
+            Quickshell.execDetached(["hyprctl", "dispatch", "dpms off"]);
+        }
     }
 
     function wake() {
         root.dimmed = false;
+        // Always back to stage 0 — the old code faked stage=2 while locked
+        // and nothing ever reset it on unlock, so after the first
+        // lock→unlock the idle chain never dimmed/locked again.
         root.stage = 0;
         lockStage.stop();
         dpmsStage.stop();
-        // Panel back on after DPMS wasn't required — Hyprland handles that on
-        // input — but while locked ensure the prompt is usable.
-        if (LockState.locked) root.stage = 2;
     }
 
     Timer {
@@ -123,14 +131,32 @@ Singleton {
     }
 
     function alignIdle() {
-        if (!root.enabled) {
+        if (!root.enabled || root.fullscreenBusy) {
             root.wake();
             return;
         }
         if (idle.isIdle) {
-            if (root.stage === 0) root.dim();
+            if (LockState.locked) {
+                // Already on the lockscreen: skip dim, just re-arm DPMS-off
+                // (input stopped the chain, but the user may stay idle here).
+                if (root.stage !== 2 && root.stage !== 3) {
+                    root.stage = 2;
+                    dpmsStage.restart();
+                }
+            } else if (root.stage === 0) {
+                root.dim();
+            }
         } else {
             root.wake();
+        }
+    }
+
+    // Unlocking must reset the chain: after a successful PAM auth the next
+    // idle period has to dim/lock again from stage 0.
+    Connections {
+        target: LockState
+        function onLockedChanged() {
+            if (!LockState.locked) root.alignIdle();
         }
     }
 }

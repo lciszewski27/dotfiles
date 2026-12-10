@@ -50,8 +50,12 @@ Item {
         enabled: !root.disabled
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            root.checked = !root.checked;
-            root.toggled(root.checked);
+            // Do NOT assign root.checked here: every caller binds it
+            // (checked: Networking.wifiEnabled, …) and a QML assignment
+            // destroys that binding for good — external changes would
+            // never reflect again. Emit the request; the caller's binding
+            // drives `checked` (and snaps back if the write is rejected).
+            root.toggled(!root.checked);
         }
     }
 }

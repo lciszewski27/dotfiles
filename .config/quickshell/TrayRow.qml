@@ -18,18 +18,6 @@ Item {
     property var menuItem: null
     property int iconSpacing: 9
 
-    function openFirstMenu() {
-        var items = SystemTray.items.values;
-        for (var i = 0; i < items.length; i++) {
-            if (items[i].hasMenu) {
-                root.menuItem = items[i];
-                console.log("OPENMENU item=" + items[i].id);
-                return;
-            }
-        }
-        console.log("OPENMENU no item");
-    }
-
     readonly property int itemWidth: 14
     readonly property int count: SystemTray.items.values.length
 
@@ -78,7 +66,10 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: function(mouse) {
                         if (mouse.button === Qt.RightButton && entry.modelData.hasMenu) {
-                            root.menuItem = entry.modelData;
+                            // Toggle: a non-grabbing popup has no outside-click
+                            // dismissal, so re-clicking the icon must close it.
+                            root.menuItem = root.menuItem === entry.modelData
+                                ? null : entry.modelData;
                         } else if (mouse.button === Qt.MiddleButton) {
                             entry.modelData.secondaryActivate();
                         } else {

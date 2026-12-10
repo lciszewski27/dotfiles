@@ -261,12 +261,15 @@ ShellRoot {
                         delegate: Item {
                             required property string modelData
 
-                            implicitWidth: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitWidth : 0
-                            implicitHeight: (visible && slotLoader.item && slotLoader.item.visible) ? slotLoader.item.implicitHeight : 0
+                            // Distinct id from the left group's slotLoader:
+                            // qmllint rejects duplicate ids in one file, and
+                            // keeping them apart avoids any scope confusion.
+                            implicitWidth: (visible && slotLoaderR.item && slotLoaderR.item.visible) ? slotLoaderR.item.implicitWidth : 0
+                            implicitHeight: (visible && slotLoaderR.item && slotLoaderR.item.visible) ? slotLoaderR.item.implicitHeight : 0
                             visible: barWin.prefOn(modelData)
 
                             Loader {
-                                id: slotLoader
+                                id: slotLoaderR
                                 anchors.fill: parent
                                 sourceComponent: barWin.moduleComponents[modelData]
                             }

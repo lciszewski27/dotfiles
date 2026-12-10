@@ -9,9 +9,9 @@ import Quickshell.DBusMenu
  *
  * QsMenuOpener subscribes to the tree and re-emits `childrenChanged` on every
  * layout update, so the Repeater below stays in sync without polling. Menus are
- * rendered flat: nested submenus appear as their parent label followed by the
- * children indented, which covers the menus tray apps actually export (mostly
- * one level) without a recursive component.
+ * rendered flat (top level only): entries with children are shown as leaves —
+ * recursive submenu rendering is not implemented, which covers the menus tray
+ * apps actually export (mostly one level) but not nested submenus.
  *
  * Separators, disabled entries, checkboxes and radio items all follow the
  * QsMenu rules, so a "Dark mode ✓" item shows its state.
@@ -173,12 +173,26 @@ PopupWindow {
             enabled: entry.enabled && !entry.isSeparator
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            // DBusMenuItem forwards these over DBus via send*(); a plain
+            // QsMenuEntry only has the signals. Use send*() when present —
+            // calling both would double-trigger (e.g. toggle a checkbox
+            // twice). The old `entry.opened`/`entry.closed` lines were bare
+            // property reads, so hover never notified the app at all.
             onClicked: {
-                entry.triggered();
+                if (entry.sendTriggered) entry.sendTriggered();
+                else entry.triggered();
                 root.dismissed();
             }
-            onEntered: if (!entry.isSeparator) entry.opened
-            onExited: if (!entry.isSeparator) entry.closed
+            onEntered: {
+                if (entry.isSeparator) return;
+                if (entry.sendOpened) entry.sendOpened();
+                else entry.opened();
+            }
+            onExited: {
+                if (entry.isSeparator) return;
+                if (entry.sendClosed) entry.sendClosed();
+                else entry.closed();
+            }
         }
     }
 }

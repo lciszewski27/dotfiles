@@ -16,6 +16,11 @@ Item {
     property string value: ""
     signal applied(string v)
 
+    // Not a binding on the TextInput (typing would destroy it, after which
+    // external value changes never appeared): push external changes in.
+    onValueChanged: rowInput.text = value
+    Component.onCompleted: rowInput.text = value
+
     height: 52
 
     Column {
@@ -63,7 +68,6 @@ Item {
             anchors.leftMargin: 10
             anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
-            text: textRow.value
             color: Theme.glassText
             font.family: Theme.fontUi
             font.pixelSize: 12

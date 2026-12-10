@@ -43,12 +43,16 @@ Singleton {
 
     // Lock first, then suspend only once the lock is actually secure.
     function sleep() {
-        if (LockState.locked) {
+        if (LockState.locked && LockState.secure) {
             root.externalSleep();
             return;
         }
+        // Locked-but-not-yet-secure (surface not mapped yet): wait for the
+        // secure confirmation below instead of suspending under an
+        // about-to-appear lockscreen.
         root.pendingAction = "sleep";
-        LockState.lock();
+        root.sleepFallbackTries = 0;
+        if (!LockState.locked) LockState.lock();
     }
 
     function externalSleep() {
@@ -68,14 +72,25 @@ Singleton {
         }
     }
 
+    property int sleepFallbackTries: 0
+
+    // Fallback if the compositor never confirms `secure`: give it a few
+    // seconds in total (the surface normally maps in milliseconds), and
+    // only then suspend while locked — never on the first tick.
     Timer {
         id: sleepFallback
         interval: 1500
         running: root.pendingAction === "sleep"
+        repeat: true
         onTriggered: {
             if (root.pendingAction !== "sleep") return;
-            root.pendingAction = "";
-            if (LockState.locked) root.externalSleep();
+            if (LockState.secure) {
+                root.pendingAction = "";
+                root.externalSleep();
+            } else if (++root.sleepFallbackTries >= 4) {
+                root.pendingAction = "";
+                if (LockState.locked) root.externalSleep();
+            }
         }
     }
 }

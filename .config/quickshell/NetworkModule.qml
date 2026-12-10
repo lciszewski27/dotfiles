@@ -37,10 +37,19 @@ Pill {
             else if (!Networking.wifiEnabled) base = "Wi-Fi off — click for networks";
             else base = "Disconnected — click for networks";
         } else {
-            var net = root.activeDevice.network;
-            var name = net ? net.name : root.activeDevice.name;
+            // Only WiredDevice exposes `.network`. On Wi-Fi the SSID is the
+            // connected entry in networks.values; without this the tooltip
+            // showed the interface name ("wlan0") instead of the SSID.
+            var net = root.activeDevice.network || null;
+            if (!net && root.activeDevice.networks) {
+                var nets = root.activeDevice.networks.values;
+                for (var i = 0; i < nets.length; i++) {
+                    if (nets[i].connected) { net = nets[i]; break; }
+                }
+            }
+            var name2 = net ? net.name : root.activeDevice.name;
             var addr = root.activeDevice.address || "";
-            base = addr !== "" ? (name || "network") + "\n" + addr : (name || "network");
+            base = addr !== "" ? (name2 || "network") + "\n" + addr : (name2 || "network");
         }
         return base + "\n↓ " + NetSpeed.downText + "  ↑ " + NetSpeed.upText;
     }

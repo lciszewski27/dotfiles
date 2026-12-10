@@ -1566,9 +1566,11 @@ PanelWindow {
     }
 
     function refreshGSettings() {
-        gloader.running = true;
-        fontLister.running = true;
-        themeLister.running = true;
+        // Setting running=true on an already-running Process is a no-op;
+        // guard so repeated opens don't queue phantom restarts.
+        if (!gloader.running) gloader.running = true;
+        if (!fontLister.running) fontLister.running = true;
+        if (!themeLister.running) themeLister.running = true;
     }
 
     function parseFontFamilies(text) {
@@ -1691,6 +1693,10 @@ PanelWindow {
     }
 
     function applyShellFonts(uiFamily, monoFamily) {
+        // Stop first: changing command on a running Process is ignored and
+        // running=true would not restart it, so a second pick in quick
+        // succession was lost (and the first run themed with stale fonts).
+        if (fontApplier.running) fontApplier.running = false;
         fontApplier.command = [
             "python3",
             Quickshell.env("HOME") + "/.config/quickshell/apply-fonts.py",

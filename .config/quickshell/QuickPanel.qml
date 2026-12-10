@@ -43,7 +43,9 @@ PanelWindow {
     margins.top: 38
     // Follow the card height: a fixed height clipped the footer whenever the
     // content grew (taller tiles, expanded audio list, now-playing card).
-    implicitHeight: win.open ? card.implicitHeight + 6 : 1
+    // Unconditional: collapsing to 1px on close clipped the 170ms fade-out
+    // (visible is gated by anim, so height can stay full while closing).
+    implicitHeight: card.implicitHeight + 6
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     focusable: win.open
@@ -53,6 +55,15 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-quick"
 
     property bool open: QuickState.open
+
+    // Greeting/date must come from a clock with notifies: `new Date()` in a
+    // binding has no dependencies and froze at instance creation (these
+    // per-screen instances live for the whole session).
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
+
     property real anim: 0
     Behavior on anim { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
     onOpenChanged: win.anim = win.open ? 1 : 0
@@ -103,7 +114,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: {
-                            var h = new Date().getHours();
+                            var h = clock.date.getHours();
                             var who = Quickshell.env("USER") || "you";
                             var greet = h < 5 ? "Good night" : h < 12 ? "Good morning"
                                 : h < 18 ? "Good afternoon" : "Good evening";
@@ -119,7 +130,7 @@ PanelWindow {
 
                     Text {
                         width: parent.width
-                        text: Qt.formatDateTime(new Date(), Theme.longDate)
+                        text: Qt.formatDateTime(clock.date, Theme.longDate)
                         color: Theme.glassTextDim
                         font.family: Theme.fontUi
                         font.pixelSize: 11
@@ -164,7 +175,14 @@ PanelWindow {
                     detail: Networking.wifiEnabled ? netName() : "Off"
                     checked: Networking.wifiEnabled
                     interactive: !netChanging
-                    onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                    onClicked: {
+                        // netChanging was declared but never set, so rapid
+                        // double-clicks re-issued the async toggle. Disable
+                        // the tile briefly while NM applies the change.
+                        win.netChanging = true;
+                        netChangeTimer.restart();
+                        Networking.wifiEnabled = !Networking.wifiEnabled;
+                    }
                 }
 
                 QTile {
@@ -353,7 +371,10 @@ PanelWindow {
                         stepSize: 0.02
                         value: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio
                             ? Pipewire.defaultAudioSink.audio.volume : 0
-                        onMoved: Pipewire.defaultAudioSink.audio.volume = value
+                        onMoved: {
+                            var sink = Pipewire.defaultAudioSink;
+                            if (sink && sink.audio) sink.audio.volume = value;
+                        }
 
                         background: Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
@@ -711,6 +732,12 @@ PanelWindow {
         return 0;
     }
     property bool netChanging: false
+
+    Timer {
+        id: netChangeTimer
+        interval: 1500
+        onTriggered: win.netChanging = false
+    }
 
     function netName() {
         var devs = Networking.devices.values;

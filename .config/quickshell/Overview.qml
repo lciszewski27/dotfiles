@@ -116,6 +116,7 @@ PanelWindow {
         }
 
         Flickable {
+            id: flick
             width: parent.width
             height: Math.min(parent.parent.height - 260, 420)
             contentWidth: Math.max(width, cardRow.implicitWidth)
@@ -210,6 +211,31 @@ PanelWindow {
     }
 
     // ── Actions ──────────────────────────────────────────────
+
+    // Keyboard selection must stay on screen: scroll the Flickable so the
+    // selected card is visible (card width 260 + spacing 16, offset by the
+    // row's centring x when everything fits).
+    function ensureSelectedVisible() {
+        var x = cardRow.x + OverviewState.selected * 276;
+        var maxX = Math.max(0, flick.contentWidth - flick.width);
+        var target = flick.contentX;
+        if (x < target) target = x;
+        else if (x + 260 > target + flick.width) target = x + 260 - flick.width;
+        flick.contentX = Math.max(0, Math.min(maxX, target));
+    }
+
+    Connections {
+        target: OverviewState
+        function onSelectedChanged() { win.ensureSelectedVisible(); }
+    }
+
+    onToplevelsChanged: {
+        // Windows can close while the overview is open; an out-of-range
+        // selection made Enter activate(undefined) and just close.
+        if (OverviewState.selected >= toplevels.length)
+            OverviewState.selected = Math.max(0, toplevels.length - 1);
+    }
+
     function activate(tl) {
         if (!tl) { OverviewState.close(); return; }
         // Hyprland 0.55+ with a Lua config parses dispatch strings as Lua, so

@@ -39,13 +39,87 @@ Singleton {
     function probe() {
         which.running = true;
         schemeProbe.running = true;
+        stateLoader.running = true;
+    }
+
+    // ── Persistence ───────────────────────────────────────────
+    // The header promises restore-at-start, but nothing persisted or
+    // restored enabled/temperature before: after a QS restart the daemon
+    // kept running while the UI said Off/4500K, and re-enabling spawned a
+    // second hyprsunset. Persist both and re-enable on startup.
+    readonly property string stateFile: Quickshell.env("HOME")
+        + "/.local/state/quickshell/nightlight.json"
+    property bool stateLoaded: false
+    property bool pendingRestore: false
+
+    Process {
+        id: stateLoader
+        command: ["cat", root.stateFile]
+        stdout: StdioCollector {
+            onStreamFinished: root.parseState(text)
+        }
+    }
+
+    function parseState(text) {
+        var raw = String(text || "").trim();
+        if (raw !== "") {
+            try {
+                var data = JSON.parse(raw);
+                if (typeof data.temperature === "number")
+                    root.temperature = Math.max(1000, Math.min(10000, data.temperature));
+                root.pendingRestore = data.enabled === true;
+            } catch (e) {
+                console.warn("nightlight: ignoring invalid state file", e);
+            }
+        }
+        root.stateLoaded = true;
+        root.maybeRestore();
+    }
+
+    function maybeRestore() {
+        if (root.stateLoaded && root.available && root.pendingRestore && !root.enabled) {
+            root.pendingRestore = false;
+            root.enable();
+        }
+    }
+
+    Timer {
+        id: saveTimer
+        interval: 250
+        onTriggered: root.writeState()
+    }
+
+    function saveSoon() { saveTimer.restart(); }
+
+    Process {
+        id: stateSaver
+    }
+
+    function writeState() {
+        if (stateSaver.running) {
+            saveTimer.restart();
+            return;
+        }
+        var payload = JSON.stringify({
+            enabled: root.enabled,
+            temperature: Math.round(root.temperature)
+        });
+        var dir = root.stateFile.slice(0, root.stateFile.lastIndexOf("/"));
+        stateSaver.command = ["sh", "-c",
+            "mkdir -p '" + dir + "' && printf '%s' '" + payload.replace(/'/g, "'\\''")
+            + "' > '" + root.stateFile + ".tmp' && mv '" + root.stateFile + ".tmp' '"
+            + root.stateFile + "'"];
+        stateSaver.running = true;
     }
 
     Process {
         id: which
         command: ["sh", "-c", "command -v " + root.binary]
         stdout: StdioCollector {
-            onStreamFinished: root.available = text.trim() !== ""
+            onStreamFinished: {
+                root.available = text.trim() !== ""
+                root.maybeRestore()
+            }
         }
     }
 
@@ -63,6 +137,7 @@ Singleton {
     function enable() {
         if (!root.available) return;
         root.enabled = true;
+        root.saveSoon();
         if (root.starting) return;
         root.starting = true;
         starter.running = true;
@@ -72,6 +147,7 @@ Singleton {
 
     function disable() {
         root.enabled = false;
+        root.saveSoon();
         stopper.running = true;
         root.starting = false;
     }
@@ -95,12 +171,27 @@ Singleton {
         onTriggered: root.pushTemperature()
     }
 
+    // Slider drags call setTemperature() continuously; writing to the
+    // shared Process each tick dropped/reordered writes (command changes
+    // on a running Process are ignored), ending on a stale temperature.
+    // Debounce, and never touch the Process while it is running.
+    Timer {
+        id: pushDebounce
+        interval: 120
+        onTriggered: root.pushTemperature()
+    }
+
     function setTemperature(kelvin) {
         root.temperature = Math.max(1000, Math.min(10000, kelvin));
-        if (root.enabled) root.pushTemperature();
+        root.saveSoon();
+        if (root.enabled) pushDebounce.restart();
     }
 
     function pushTemperature() {
+        if (temperatureWriter.running) {
+            pushDebounce.restart();
+            return;
+        }
         temperatureWriter.command = ["sh", "-c",
             "hyprctl hyprsunset temperature " + Math.round(root.temperature) + " 2>/dev/null || true"];
         temperatureWriter.running = true;

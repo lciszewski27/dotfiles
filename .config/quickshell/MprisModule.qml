@@ -23,7 +23,9 @@ Pill {
 
     onMediaSigChanged: {
         if (root.osdArmed && root.mediaSig !== "" && root.player) {
-            OsdState.media(player.trackTitle || "", player.trackArtist || "", playback);
+            // Third arg is a bool in OsdState; passing the "Paused"/"Playing"
+            // string coerced truthy and showed the playing glyph when paused.
+            OsdState.media(player.trackTitle || "", player.trackArtist || "", player.isPlaying);
         }
     }
 

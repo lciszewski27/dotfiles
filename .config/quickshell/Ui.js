@@ -791,7 +791,11 @@ function launcherDomainUrl(text) {
   if (!domain.test(q)) return "";
   var host = q.split("/")[0].split(":")[0];
   var labels = host.split(".");
-  if (host !== "localhost" && labels[labels.length - 1].length < 2) return "";
+  // A local dev server is http, not https (https://localhost:5173 fails).
+  // Check loopback first: it would fail the TLD-length rule below.
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1")
+    return "http://" + q;
+  if (labels[labels.length - 1].length < 2) return "";
   return "https://" + q;
 }
 

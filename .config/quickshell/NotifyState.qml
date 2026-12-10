@@ -47,11 +47,16 @@ Singleton {
 
     function prune(id) {
         var kept = [];
+        var removed = 0;
         for (var i = 0; i < state.items.length; i++) {
             if (state.items[i].id !== id) kept.push(state.items[i]);
+            else removed++;
         }
-        if (kept.length !== state.items.length) {
+        if (removed > 0) {
             state.items = kept;
+            // push() incremented unread; removing here must give it back or
+            // the bell keeps a ghost count for a notification that is gone.
+            state.unread = Math.max(0, state.unread - removed);
             state.refreshToasts();
         }
     }

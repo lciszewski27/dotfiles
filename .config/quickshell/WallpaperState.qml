@@ -41,13 +41,31 @@ Singleton {
         return root.current !== "" && root.fullPath(name) === root.current;
     }
 
+    function persistCurrent() {
+        // Write-then-rename: a bare `>` truncate leaves an empty conf (and
+        // no restored wallpaper) if the shell dies mid-write.
+        saver.command = ["sh", "-c", "printf '%s' '" + root.current.replace(/'/g, "'\\''")
+            + "' > '" + root.confFile + ".tmp' && mv '" + root.confFile + ".tmp' '"
+            + root.confFile + "'"];
+        saver.running = true;
+    }
+
     function apply(path) {
         if (path === "" || root.applying) return;
         root.applying = true;
+        applyWatchdog.restart();
         root.current = path;
-        saver.command = ["sh", "-c", "printf '%s' '" + path.replace(/'/g, "'\\''") + "' > '" + root.confFile + "'"];
-        saver.running = true;
+        root.persistCurrent();
         schemeProbe.running = true;
+    }
+
+    // `applying` is cleared only by matugen's onExited; if schemeProbe or
+    // matugen fails to *start* (missing binary) neither exited nor
+    // streamFinished fires, and every later apply() would silently no-op.
+    Timer {
+        id: applyWatchdog
+        interval: 60000
+        onTriggered: root.applying = false
     }
 
     function applyName(name) {
@@ -76,7 +94,14 @@ Singleton {
             onStreamFinished: {
                 var dark = text.indexOf("dark") >= 0;
                 var path = root.dir + "/" + (dark ? "night.png" : "day.png");
-                if (path !== root.current) root.apply(path);
+                // theme-chnage.sh already ran matugen for this wallpaper;
+                // apply() would run it a second time (extra seconds of
+                // churn, racy Theme.qml regeneration during QS reload).
+                // Just mirror + persist here.
+                if (path !== root.current) {
+                    root.current = path;
+                    root.persistCurrent();
+                }
             }
         }
     }
@@ -136,6 +161,7 @@ Singleton {
         stdout: StdioCollector {}
         stderr: StdioCollector {}
         onExited: {
+            applyWatchdog.stop();
             root.applying = false;
             Quickshell.execDetached(["hyprctl", "reload", "config-only"]);
         }
